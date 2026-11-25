@@ -101,9 +101,10 @@
      ㉚ 수동 도장 — '포함된 주문 보기'에서 체크 → 목록 맨 아래 [체크한 N건 · 이미 나갔어요] → 확인 화면 → 도장.
         재고(출고기록)는 건드리지 않는다. 메모 칸·알림은 스크립트 v4.6이 한다. 누른 사람(작업자)을 꼭 고른다.
      ㉛ 되돌리기 — 첫 화면 맨 아래 '최근 수동 도장 보기'(최근 5일) → [되돌리기] → 확인 화면. 수동 도장 줄만 지운다.
-     ㉜ 팝업(11/25 연습 사본 시험 뒤 띠 → 팝업) — QUICK에서 1개라도 기록한 뒤 [마치기] 없이 첫 화면으로 나가면
-        화면 가운데 "[마치기]를 안 누르고 나왔어요" + 경고음. [나간 주문 고르기] = 주문 목록을 펼친 채 바로 연다.
-        [확인]·폰 뒤로 가기 = 닫기만. 폰에 저장하지 않는다. [출고 시작]만 누르고 기록 없이 나가면 뜨지 않는다.
+     ㉜ 팝업(11/25 연습 사본 시험 뒤 띠 → 팝업) — QUICK에서 1개라도 기록한 뒤 [마치기] 없이 뒤로 나오다가
+        주문 수량 화면(첫 화면 한 칸 앞)에 닿으면 화면 가운데 "[마치기]를 안 누르고 나왔어요" + 경고음.
+        (첫 화면에서 띄우면 폰 뒤로 가기에 앱이 닫힌다 — 11/25 폰 실물.) [나간 주문 고르기] = 그 자리에서 주문 목록을 펼치고 목록으로 내려간다.
+        [확인] = 팝업만 닫기 · 폰 뒤로 가기 = 팝업 닫고 첫 화면. 폰에 저장하지 않는다. [출고 시작]만 누르고 기록 없이 나가면 뜨지 않는다.
      ㉝ 구판 스크립트(v4.5 이하)에 붙으면 manualSoaks 가 없으므로 ㉚㉛ 버튼이 아예 안 보인다(종전 동작).
 
      v3.9 (2026-10-12): ★ "입력했는데 재고가 안 줄어 보임" 수리 + 틀린 숫자를 믿지 않게 (D-39 · 설계메모 v1.1 · 스크립트 v4.5와 한 짝)
@@ -907,7 +908,6 @@ function goQuick(mode){
 // [v3.5] 첫 화면으로 되돌리기 — 나갈 물량이 없을 때의 출구.
 //   '출고 시작'을 누를 이유가 없는 화면에 그 버튼만 남겨두면 그것도 헷갈림이다.
 function goHomeReset(){
-  noteLeave_();   // [v3.10]
   quick=null; quickInputs={}; quickMode='order'; whyPick=''; whyEtc='';
   showCalc=false; showExcl=false; showList=false; pickIds={};   // [v3.8]
   view='products'; curProduct=null; justOut={};
@@ -1795,10 +1795,7 @@ function noteLeave_(){
   const need=PRODUCTS.reduce((s,p)=>s+(Number((quick.need||{})[p.code])||0),0);
   const rem =PRODUCTS.reduce((s,p)=>s+(Number((quick.remaining||{})[p.code])||0),0);
   const done=need-rem;
-  if(done>0){
-    leaveWarn={ n:done }; alertUser_();
-    history.pushState({pop:'leave'}, '');   // 폰 뒤로 가기 한 칸 = 팝업 닫기(앱이 꺼지지 않게)
-  }
+  if(done>0){ leaveWarn={ n:done }; alertUser_(); }   // 뒤로 갈 칸을 새로 만들지 않는다(폰이 건너뛴다)
 }
 /** 팝업 그리기/지우기 — render() 가 매번 부른다. */
 function syncLeavePop_(){
@@ -1815,16 +1812,24 @@ function syncLeavePop_(){
     </div>`;
   el.classList.add('show');
 }
-function closeLeaveWarn(){ if(leaveWarn) history.back(); }   // 뒤로 가기와 같은 길(stepBack 이 닫는다)
-/** [나간 주문 고르기] — 주문 출고 화면을 목록을 펼친 채로 연다. 팝업이 쌓아 둔 뒤로 가기 한 칸을 이 화면이 이어 쓴다. */
+function closeLeaveWarn(){ leaveWarn=null; render(); }   // [확인] = 팝업만 닫는다(주문 수량 화면에 그대로)
+/** [나간 주문 고르기] — 지금 있는 주문 수량 화면에서 진행 중이던 QUICK을 접고, 주문 목록을 펼쳐 그 자리로 내려간다. */
 function goPickLeave(){
   if(!leaveWarn) return;
   leaveWarn=null;
   quick=null; quickMode='order'; whyPick=''; whyEtc='';
   showCalc=false; showExcl=false; pickIds={};
   showList=true;
-  view='quick'; render(); window.scrollTo(0,0);
+  view='quick'; render();
+  scrollToList_();
   if(!PENDING || ORDERS_STATE!=='ok') loadFromSheet({part:'orders'});
+}
+/** '포함된 주문' 접기 버튼 자리로 화면을 내린다(위 고정 머리 높이만큼 여유). */
+function scrollToList_(){
+  const b=Array.prototype.slice.call(document.querySelectorAll('.foldbtn')).find(x=>x.textContent.indexOf('포함된 주문')!==-1);
+  if(!b){ window.scrollTo(0,0); return; }
+  const topH=(topBar && topBar.offsetHeight) || 90;
+  window.scrollTo(0, Math.max(0, b.getBoundingClientRect().top + window.scrollY - topH - 12));
 }
 
 /** 첫 화면 맨 아래 — 최근 수동 도장 보기(스크립트가 내려준 최근 5일). 없으면 아무것도 안 그린다. */
@@ -1959,14 +1964,14 @@ function stepBack(){
   // [v3.10] 확인 화면이 떠 있으면 뒤로가기 한 칸 = 확인 화면 닫기.
   if(askClosing){ askClosing=false; render(); return; }
   if(ask){ ask=null; render(); return; }
-  if(leaveWarn){ leaveWarn=null; render(); return; }   // [v3.10] 팝업이 떠 있으면 뒤로 가기 한 칸 = 팝업 닫기
+  if(leaveWarn){ leaveWarn=null; }   // [v3.10] 팝업(주문 수량 화면 위)이 떠 있을 때 뒤로 가기 = 팝업 닫고 아래 길대로 첫 화면
   if(view==='qty'){ view='lots'; }
   else if(view==='lots'){
     if(quick){ view='qsum'; }
     else { view='products'; curProduct=null; justOut={}; }
   }
-  else if(view==='qsum'){ view='quick'; }
-  else if(view==='quick'){ noteLeave_(); quick=null; quickMode='order'; whyPick=''; whyEtc=''; showCalc=false; showExcl=false; showList=false; pickIds={}; view='products'; }
+  else if(view==='qsum'){ view='quick'; noteLeave_(); }   // [v3.10] 기록 뒤 [마치기] 없이 나오는 길 — 첫 화면 한 칸 앞에서 팝업
+  else if(view==='quick'){ quick=null; quickMode='order'; whyPick=''; whyEtc=''; showCalc=false; showExcl=false; showList=false; pickIds={}; view='products'; }
   render();
 }
 window.addEventListener('popstate', ()=>{ stepBack(); });
