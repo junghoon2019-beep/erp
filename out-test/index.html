@@ -101,8 +101,9 @@
      ㉚ 수동 도장 — '포함된 주문 보기'에서 체크 → 목록 맨 아래 [체크한 N건 · 이미 나갔어요] → 확인 화면 → 도장.
         재고(출고기록)는 건드리지 않는다. 메모 칸·알림은 스크립트 v4.6이 한다. 누른 사람(작업자)을 꼭 고른다.
      ㉛ 되돌리기 — 첫 화면 맨 아래 '최근 수동 도장 보기'(최근 5일) → [되돌리기] → 확인 화면. 수동 도장 줄만 지운다.
-     ㉜ 띠 — QUICK에서 1개라도 기록한 뒤 [마치기] 없이 첫 화면으로 나가면 "아직 [마치기]를 안 눌렀어요" + 경고음.
-        [확인]을 누르면 사라진다. 폰에 저장하지 않는다. [출고 시작]만 누르고 기록 없이 나가면 뜨지 않는다.
+     ㉜ 팝업(11/25 연습 사본 시험 뒤 띠 → 팝업) — QUICK에서 1개라도 기록한 뒤 [마치기] 없이 첫 화면으로 나가면
+        화면 가운데 "[마치기]를 안 누르고 나왔어요" + 경고음. [나간 주문 고르기] = 주문 목록을 펼친 채 바로 연다.
+        [확인]·폰 뒤로 가기 = 닫기만. 폰에 저장하지 않는다. [출고 시작]만 누르고 기록 없이 나가면 뜨지 않는다.
      ㉝ 구판 스크립트(v4.5 이하)에 붙으면 manualSoaks 가 없으므로 ㉚㉛ 버튼이 아예 안 보인다(종전 동작).
 
      v3.9 (2026-10-12): ★ "입력했는데 재고가 안 줄어 보임" 수리 + 틀린 숫자를 믿지 않게 (D-39 · 설계메모 v1.1 · 스크립트 v4.5와 한 짝)
@@ -407,6 +408,19 @@
     border-radius:14px; padding:15px 16px; margin:0 0 12px; font-size:16.5px; font-weight:800;
     cursor:pointer; transition:transform .08s; }
   .today-btn:active{ transform:scale(0.98); }
+  /* [v3.10] [마치기] 안 눌렀어요 팝업 — 화면 가운데 · 뒤는 어둡게 · 버튼을 누르기 전엔 다른 것을 못 누른다 */
+  .pop-dim{ position:fixed; inset:0; background:rgba(0,0,0,.72); z-index:60; display:none;
+    align-items:center; justify-content:center; padding:20px; }
+  .pop-dim.show{ display:flex; }
+  .pop-box{ width:100%; max-width:420px; background:var(--warn-bg); border:3px solid var(--warn);
+    border-radius:20px; padding:24px 20px 20px; box-shadow:0 16px 50px rgba(0,0,0,.6); }
+  .pop-title{ font-size:22px; font-weight:800; color:var(--warn); line-height:1.4; }
+  .pop-body{ font-size:16.5px; font-weight:600; color:#ffe9c4; line-height:1.65; margin:14px 0 20px; }
+  .pop-body b{ color:#fff; }
+  .pop-go{ width:100%; border:none; border-radius:16px; padding:20px 10px; font-size:20px; font-weight:800;
+    background:var(--accent); color:#04220f; cursor:pointer; margin-bottom:10px; }
+  .pop-ok{ width:100%; background:transparent; color:var(--warn); border:2px solid var(--warn);
+    border-radius:14px; padding:13px 10px; font-size:16px; font-weight:800; cursor:pointer; }
 </style>
 </head>
 <body>
@@ -429,6 +443,7 @@
 
   <div class="footer" id="footer"></div>
   <div class="toast" id="toast"></div>
+  <div class="pop-dim" id="leavePop"></div>
 
 <script>
 /* ===== 실제 LOT 데이터 (LOT재고_운영 시트에서 가져옴, 재고>0만) ===== */
@@ -758,6 +773,7 @@ function render(){
   $('st2').className='s'+(view==='lots'||view==='qty'||view==='qsum'?' on':'');
   $('st3').className='s'+(view==='qty'?' on':'');
   topBar.className='top'+(view!=='products'?' has-back':'');
+  syncLeavePop_();   // [v3.10] [마치기] 안 눌렀어요 팝업 — 어느 화면이든 그 위에.
   // [v3.10] 확인 화면이 떠 있으면 그것만 그린다.
   if(ask){
     topBar.className='top has-back';
@@ -773,8 +789,6 @@ function render(){
   else if(view==='qsum') renderQsum();
   // [v3.9] 못 보낸 기록이 있으면 어느 화면이든 맨 위에 빨간 띠.
   if(PENDING_SENDS.length) screen.insertAdjacentHTML('afterbegin', failBandHTML());
-  // [v3.10] [마치기] 안 눌렀어요 띠 — [확인] 누를 때까지 어느 화면이든 맨 위.
-  if(leaveWarn) screen.insertAdjacentHTML('afterbegin', leaveBandHTML());
 }
 
 function renderProducts(){
@@ -1781,19 +1795,37 @@ function noteLeave_(){
   const need=PRODUCTS.reduce((s,p)=>s+(Number((quick.need||{})[p.code])||0),0);
   const rem =PRODUCTS.reduce((s,p)=>s+(Number((quick.remaining||{})[p.code])||0),0);
   const done=need-rem;
-  if(done>0){ leaveWarn={ n:done }; alertUser_(); }
+  if(done>0){
+    leaveWarn={ n:done }; alertUser_();
+    history.pushState({pop:'leave'}, '');   // 폰 뒤로 가기 한 칸 = 팝업 닫기(앱이 꺼지지 않게)
+  }
 }
-function leaveBandHTML(){
-  const how = MANUAL_OK
-    ? "⚡ 주문 출고 → '포함된 주문 보기'에서 나간 주문을 체크 → [이미 나갔어요]"
-    : '대표님께 알려주세요';
-  return `<div class="failband" style="background:var(--warn-bg);border-color:var(--warn);color:var(--warn);">
-    <span>⚠ 아직 [마치기]를 안 눌렀어요
-      <span class="fb-sub" style="color:#ffe0a8;">방금 꺼낸 <b>${leaveWarn.n}개</b>의 주문이 '나갔음'으로 표시되지 않았어요 · ${how}</span></span>
-    <button class="fb-btn" style="background:var(--warn);color:#2a1d00;" onclick="closeLeaveWarn()">확인</button>
-  </div>`;
+/** 팝업 그리기/지우기 — render() 가 매번 부른다. */
+function syncLeavePop_(){
+  const el=$('leavePop'); if(!el) return;
+  if(!leaveWarn){ el.classList.remove('show'); el.innerHTML=''; return; }
+  const go = MANUAL_OK
+    ? `<div class="pop-body">방금 <b>${leaveWarn.n}개</b>를 꺼냈는데, 그 주문이 아직 <b>"안 나간 주문"</b>에 남아 있어요.<br>아래 버튼을 눌러 <b>방금 나간 주문에 체크</b>해 주세요.</div>
+       <button class="pop-go" onclick="goPickLeave()">나간 주문 고르기</button>`
+    : `<div class="pop-body">방금 <b>${leaveWarn.n}개</b>를 꺼냈는데, 그 주문이 아직 <b>"안 나간 주문"</b>에 남아 있어요.<br><b>대표님께 알려주세요.</b></div>`;
+  el.innerHTML=`<div class="pop-box">
+      <div class="pop-title">⚠ [마치기]를 안 누르고 나왔어요</div>
+      ${go}
+      <button class="pop-ok" onclick="closeLeaveWarn()">확인</button>
+    </div>`;
+  el.classList.add('show');
 }
-function closeLeaveWarn(){ leaveWarn=null; render(); }
+function closeLeaveWarn(){ if(leaveWarn) history.back(); }   // 뒤로 가기와 같은 길(stepBack 이 닫는다)
+/** [나간 주문 고르기] — 주문 출고 화면을 목록을 펼친 채로 연다. 팝업이 쌓아 둔 뒤로 가기 한 칸을 이 화면이 이어 쓴다. */
+function goPickLeave(){
+  if(!leaveWarn) return;
+  leaveWarn=null;
+  quick=null; quickMode='order'; whyPick=''; whyEtc='';
+  showCalc=false; showExcl=false; pickIds={};
+  showList=true;
+  view='quick'; render(); window.scrollTo(0,0);
+  if(!PENDING || ORDERS_STATE!=='ok') loadFromSheet({part:'orders'});
+}
 
 /** 첫 화면 맨 아래 — 최근 수동 도장 보기(스크립트가 내려준 최근 5일). 없으면 아무것도 안 그린다. */
 function manualListHTML(){
@@ -1927,6 +1959,7 @@ function stepBack(){
   // [v3.10] 확인 화면이 떠 있으면 뒤로가기 한 칸 = 확인 화면 닫기.
   if(askClosing){ askClosing=false; render(); return; }
   if(ask){ ask=null; render(); return; }
+  if(leaveWarn){ leaveWarn=null; render(); return; }   // [v3.10] 팝업이 떠 있으면 뒤로 가기 한 칸 = 팝업 닫기
   if(view==='qty'){ view='lots'; }
   else if(view==='lots'){
     if(quick){ view='qsum'; }
