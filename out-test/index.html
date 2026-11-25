@@ -1,0 +1,1945 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>[연습용] 에너지바 출고</title>
+<!-- v3 (2026-08-06): QUICK 출고 추가 — 주문 여러 건을 묶어 5종 필요수량 자동 합산 → 순서대로 출고.
+     분해표 원본 = 시트 숨은 탭 '구성표(수정❌)' (스크립트 v3의 calc로 내려받음).
+     기존 일반 출고 흐름은 변경 없음(추가만).
+     v3.1 (2026-08-07): QUICK 2단계 — [오늘 발송분 불러오기] 버튼 추가.
+     서버 송장자동화 로그(오늘 live·성공 건)를 스크립트 v4가 집계해 내려주면(todayOrders)
+     수량 입력이 자동으로 채워진다. 매핑 안 된 상품은 경고로 표시.
+     v3.2 (2026-08-11): ② 필요수량에서 '오늘 이미 기록된 일반출고'를 상품코드별로 차감 →
+     남은 물량만 출고한다(하루 2회째 QUICK 중복출고 방지). 차감 근거를 화면에 표시하고
+     [차감 끄기]로 언제든 주문 전량 보기로 되돌릴 수 있다. 서버·Apps Script 무변경.
+     v3.2.1 (2026-08-11): 매니페스트 scope를 '/erp/' 폴더 전체 → '자기 파일'로 좁힘.
+     (폴더 범위로 두면 같은 폴더의 다른 앱을 크롬이 같은 앱으로 취급해 ship 앱이 열렸다.)
+     v3.3 (2026-08-11): QUICK 입구를 [주문 출고] / [수동 출고] 둘로 분리.
+     수동 출고 = 원래 설계 v1의 '출고수량계산기' — 서비스·샘플 등 주문 외 물량.
+     자동 채우기·기출고 차감을 걸지 않고, 사유를 골라 memo에 남긴다.
+     차감 계산은 memo가 붙은(=주문 외) 기록을 제외한다 → 서비스 출고가 주문 차감을 오염시키지 않는다.
+     v3.4 (2026-08-22): "오늘 발송분" → "미출고 주문분" 개편.
+     ① 창을 오늘 하루 → 최근 10일로 넓힘. 스크립트 v4.1+ 의 recentOrders를 쓴다.
+        연휴에 밀린 주문이 화면에서 통째로 사라지던 문제(8/18 실측) 해결.
+        구버전 스크립트(v4)에 붙어도 죽지 않게, recentOrders가 없으면 todayOrders로 자동 후퇴.
+     ② 차감도 같은 창으로. '오늘 기출고'만 빼던 것을 '창 안 기출고' 전체로 넓혀 대칭을 맞춤.
+        (주문 창과 차감 창이 다르면 이미 나간 물량을 또 내보내게 된다.)
+     ③ '주문 N개 − 기출고 M개'를 항상 표시. 창 경계 오차를 사람이 눈으로 잡게 하는 장치.
+     ④ 빈 상태 문구 4종 신설. 종전에는 주문이 0이면 버튼이 그냥 사라져 고장과 구분이 안 됐다.
+        못 받아옴 / 오류 / 발송은 있으나 에너지바 없음 / 주문 자체 없음 을 각각 다르게 표시.
+     v3.4.1 (2026-08-22): 속도 체감 문제 대응.
+     ⑤ 스톱워치 내장 — '재고 새로고침' 후 총/통신/서버/화면 시간을 실제 숫자로 표시.
+        서버 시간만 재고 끝냈던 것이 잘못이었다. 대표 체감 3초(스톱워치 실측)와 서버 1.45초의
+        차이가 어디서 나는지 앱이 직접 재게 한다. SHOW_TIMING=false 로 언제든 끌 수 있다.
+     ⑥ 완료 후 버튼 붙들기 1.5초 → 0.6초. 데이터는 이미 왔는데 기다리는 것처럼 보였다.
+
+     v3.5 (2026-08-22): ★ 현장용 화면 다이어트. (#183 교훈 ㉛ — 검증용 화면과 현장용 화면을 갈라놓는다.)
+     v3.4의 '계산 과정 항상 표시'는 옳았고 실제로 8/18 사고(169개)를 잡아냈다.
+     잘못은 그것을 현장 화면에도 그대로 띄운 것이다. 계산 과정 = 대표의 검증 도구, 현장 도구가 아니다.
+     ⑦ ② 화면에서 뺄셈 줄('주문 N개 − 기출고 M개')을 기본으로 접는다. [계산 과정 보기]로 펼침.
+        나갈 게 없으면 큰 글씨 한 줄('✅ 지금 나갈 물량 없습니다')만.
+        나갈 게 있으면 뺄 물량만 크게. 0개인 종류는 아예 숨긴다.
+        '이미 449개 나갔어요'처럼 할 일보다 큰 숫자가 눈에 박히던 문구를 없앴다.
+        [기출고 차감 끄기]도 계산 과정 안으로 옮겼다 — 같은 이유(대표 도구)다.
+     ⑧ 버튼 숫자를 '건'에서 '개'로. 종전 '(주문 53건)'은 송장 몇 장을 읽었나였는데
+        현장에서는 '지금 나갈 53건'으로 읽혔다. 이제 실제 남은 낱개 수량을 보여준다.
+        0개면 버튼 자체를 없애고 '✅ 지금 나갈 물량 없습니다'만 띄운다.
+        ★ 서버에 다시 묻지 않는다 — 이미 받아둔 값으로 앱 안에서만 계산하므로 느려지지 않는다.
+     ⑨ 제외 물량 표시 신설 — '⚠ 주문이 아니라고 판단해 뺀 물량 N개 [확인하기]'.
+        8/18 사고의 진짜 위험은 169개가 조용히 제외됐고 그것이 화면 어디에도 안 보였다는 점이다.
+        이제 앱이 무엇을 빼놨는지 말한다. 숫자가 갑자기 커지면 그 자리에서 잡힌다.
+     ⑩ '최근 출고 내역 (5일)' 라벨이 실제로는 10일치를 보여주고 있었다 → 실제 창 일수로 표시.
+
+     v3.6 (2026-08-22): ★ 재발 방지 ⓑ — 판정 근거를 메모에서 출고유형(F열)으로 옮긴다. (#183 교훈 ㉚)
+     v3.5까지는 '메모 첫 글자가 [ 이면 주문 아님'으로 판정했다.
+     메모는 사람이 아무 말이나 적는 칸이다. 8/18에 물류가 '[기타] 일반주문'이라고 적자
+     사람 눈에는 주문인데 앱 눈에는 주문이 아니게 되어 169개가 통째로 차감에서 빠졌다.
+     자물쇠를 쇠가 아니라 포스트잇으로 만들어 둔 것이었다.
+     ⑪ 기록할 때 — 출고유형(F열)에 상황에 맞는 값을 적는다. 종전엔 무조건 '일반주문'만 적었다.
+          주문 출고                → 일반주문      (차감에 들어감)
+          수동 출고 · 수동채널주문   → 수동채널주문   (진짜 손님 주문이지만 송장자동화에 안 잡히는 신규 채널)
+          수동 출고 · 그 외         → 주문외출고     (서비스·샘플·기타)
+        ★ 새 조건을 만들지 않고 whyMemo()가 갈라지는 바로 그 순간에 묶었다. 종전 동작과 어긋날 곳이 없다.
+     ⑫ 계산할 때 — 메모 대괄호 규칙을 없앤다. 판정은 '출고유형이 일반주문이냐' 하나뿐이다.
+        메모는 이제 순수 메모다. 현장이 무엇을 적든 차감은 흔들리지 않는다.
+        ★ 수동채널주문은 '진짜 주문'이지만 차감에서 뺀다.
+          차감은 '송장자동화에 잡힌 주문' 대비로 계산한다. 왼쪽(주문)에 없는 것을 오른쪽(기출고)에만
+          넣으면 같은 종류의 다른 주문분을 대신 깎아 미발송 사고가 난다. 로켓그로스도 같은 이유로 빠져 있다.
+     ⑬ 수동 출고 사유 '내부사용' → '수동채널주문'. 내부사용은 '기타' 직접입력으로 적는다.
+     ⑭ 제외 물량 문구를 중립화 — '주문이 아니라고 판단해 뺀' → '주문 계산에서 뺀'.
+        수동채널주문은 주문이 맞으므로 종전 문구가 사실과 달라진다.
+     ⑮ '최근 출고 내역'에 주문 외 출고도 함께 보여준다. 실제로 창고에서 나간 것은 다 보이는 게 맞다.
+        종전에는 출고유형이 '일반주문'인 것만 떠서, 서비스 출고를 하고도 목록에 안 보였다.
+
+     v3.7 (2026-08-25): ★ 퀵출고 ⓐ — "주문 합계 − 출고 합계" 뺄셈을 없애고 주문마다 '나갔음' 도장을 찍는다. (#192)
+     v3.4~v3.6의 뺄셈은 창(10일)이 어긋나면 틀린다. 8/18 연휴 밀린 169개가 출고 쪽 창에만 잡혀
+     5종 모두 '이미 나간 게 주문보다 많음'이 됐고, 8/25 예약 승격 30개가 통째로 0으로 잘렸다(조사메모 v1).
+     ⑯ 스크립트 v4.3이 내려주는 pending(도장 안 찍힌 주문만)을 쓴다. 이 경로에서는 뺄셈이 없다.
+        필요수량 = pending.orders(구성표상품명별 합계) 그대로. [채우기]는 그 값을 넣는다.
+     ⑰ 도장 시점 = "QUICK 마치기"(마지막 상품 완료 또는 건너뛰고 마치기) → doPost type:'soak'.
+        시작할 때 불러온 주문 목록(quick.soak)에 도장을 찍는다. 실패하면 첫 화면에 빨간 띠 + [다시 찍기]
+        가 고정된다 — 조용히 묻히지 않게(교훈 ㉛). 남은 수량이 있는데 마치면 경고 토스트(부분 출고 없음 전제).
+     ⑱ '계산 과정 보기' 대신 '포함된 주문 보기'(수취인·채널·날짜·품목). 대표 검증용, 접힘 기본.
+        제외 물량 패널·기출고 차감 토글은 pending 경로에서 숨긴다(뺄셈이 없으니 의미 없음).
+     ⑲ 구판 스크립트(v4.2 이하)에 붙으면 pending이 없으므로 v3.6 뺄셈 경로로 자동 후퇴한다.
+
+     v3.8 (2026-09-18): ★ 부분 출고 — 도장을 "주문 전체"에서 "주문 × 품목 × 수량"(칸) 단위로. (#232)
+     v3.7의 '부분 출고 없음' 전제가 현장과 어긋났다(9/17). 현장은 한 상품만 먼저 꺼내거나 급한 주문 1건만
+     먼저 빼는데, 일부만 출고하고 마치면 불러온 주문 전부에 도장이 찍혀 나머지가 다시 안 떴다.
+     ⑳ 스크립트 v4.4가 내려주는 pending(남은 수량 기준 · pending.cell=true)을 쓴다.
+        마치기 때 [채우기] 칸의 상품별 입력값을 오래된 주문부터 채워 넣어 칸 단위 도장 줄을 만든다.
+        입력값이 주문보다 많으면 초과분은 도장 없음(경고). 미매핑만 있는 주문은 종전대로 전체 도장.
+        회차 번호(run)를 같이 보내 [다시 찍기] 재전송이 두 번 찍히지 않게 한다.
+     ㉑ '포함된 주문 보기' 목록에 체크칸 — 체크한 주문만 채우기(여러 건 가능 · 급한 건 먼저).
+        부분 남은 주문은 '×6 (10 중)'으로 보여준다.
+     ㉒ '건너뛰고 마치기'로 5종 잔여가 있어도 입력 수량대로 도장(대표 결정 가) + 경고 토스트.
+     ㉓ 구판 스크립트(v4.3)에 붙으면 pending.cell 이 없으므로 v3.7 동작(전체 도장 · 체크칸 없음)으로 후퇴.
+
+     v3.10 (2026-11-25): ★ 수동 도장 · 되돌리기 · "[마치기] 안 눌렀어요" 띠 (D-49 · 설계 메모 v2 · 스크립트 v4.6과 한 짝)
+     왜: 출고 뒤 [마치기]를 안 눌러 이미 나간 주문이 '아직 안 나간 주문'에 남는다 → 현장이 앱에서 스스로 푼다.
+     ㉚ 수동 도장 — '포함된 주문 보기'에서 체크 → 목록 맨 아래 [체크한 N건 · 이미 나갔어요] → 확인 화면 → 도장.
+        재고(출고기록)는 건드리지 않는다. 메모 칸·알림은 스크립트 v4.6이 한다. 누른 사람(작업자)을 꼭 고른다.
+     ㉛ 되돌리기 — 첫 화면 맨 아래 '최근 수동 도장 보기'(최근 5일) → [되돌리기] → 확인 화면. 수동 도장 줄만 지운다.
+     ㉜ 띠 — QUICK에서 1개라도 기록한 뒤 [마치기] 없이 첫 화면으로 나가면 "아직 [마치기]를 안 눌렀어요" + 경고음.
+        [확인]을 누르면 사라진다. 폰에 저장하지 않는다. [출고 시작]만 누르고 기록 없이 나가면 뜨지 않는다.
+     ㉝ 구판 스크립트(v4.5 이하)에 붙으면 manualSoaks 가 없으므로 ㉚㉛ 버튼이 아예 안 보인다(종전 동작).
+
+     v3.9 (2026-10-12): ★ "입력했는데 재고가 안 줄어 보임" 수리 + 틀린 숫자를 믿지 않게 (D-39 · 설계메모 v1.1 · 스크립트 v4.5와 한 짝)
+     원인(코드 판독 · 10/11 대표 현장 답과 부합): LOT 5개를 5~10초 간격으로 넣는데 장부를 새로 받는 데 5~8초 →
+     앞 입력의 답(새 입력이 안 들어간 값)이 다음 입력 뒤에 도착해 방금 줄인 화면 재고를 되돌렸다. 앱을 "다시 여는"
+     것은 대부분 이어 보기라 그 숫자가 다시 보였고, 껐다 켜면 새로 받으니 고쳐졌다(주 1회꼴).
+     ㉔ 번호표 — 받는 요청마다 번호. 더 새 답이 이미 반영됐으면 늦게 온 옛 답은 버린다(재고·주문 따로 센다).
+        + 기록 전송이 진행 중일 때 도착한 재고 답은 버린다(기록 성공 뒤 재고를 다시 받으므로 손해 없음).
+        + 스크립트 v4.5가 주는 lastRow(장부 마지막 줄)가 "방금 내가 기록한 줄"보다 앞서면 버리고 1.5초 뒤 다시 받는다.
+     ㉕ 재고 먼저, 주문은 뒤따라 — ?part=stock 와 ?part=orders 를 동시에 보낸다. 재고(0.5초)가 먼저 뜨고 주문(3초)은 뒤에 채워진다.
+        출고 기록 직후엔 재고만 받는다. 옛 스크립트는 part 를 몰라 둘 다 전부를 돌려주지만, 앱은 각 답에서 제 몫만 쓰므로 그대로 동작.
+     ㉖ 전송 실패 = 사라지지 않는 빨간 띠(모든 화면 위) + 경고음·진동 1회 + 30초마다 자동 재전송 + [다시 보내기].
+        기록마다 접수번호(rid)를 붙여 보낸다 → 스크립트 v4.5는 같은 rid 를 두 번 쓰지 않는다(응답만 잃어버린 재전송 안전).
+        못 보낸 기록은 폰에 저장하지 않는다(대표 결정 10/11 · 통신이 끊길 일이 드묾). 앱이 닫히면 띠와 함께 사라진다 — 종전과 같은 빈틈.
+     ㉗ 견본 재고(4월 LOT 목록)를 지웠다. 진짜 재고가 오기 전엔 "불러오는 중", 못 받으면 "못 받았어요 + [다시 받기]".
+        첫 화면·LOT 화면에 "HH:MM 기준"(3분 지나면 주황) · LOT 화면에도 새로고침 버튼.
+     ㉘ 다른 앱·꺼진 화면에서 돌아오면(1분 넘었으면) 자동으로 새로 받는다. 수량 입력 화면에서는 건드리지 않는다.
+     ㉙ 새로고침 뒤 "⏱ 총 5.0초 …" 알림은 끈다(주소에 ?diag=1 붙였을 때만). 출고 "기록" 형식(doPost 내용)은 rid 한 칸 추가 외 무변경. -->
+
+<!-- ※ 이 앱은 출고 "기록" 방식(doPost)을 바꾸지 않는다. 읽고 보여주는 쪽만 바뀐다. -->
+<!-- [연습용] 매니페스트 뺌 — 현장 앱과 섞이지 않게 -->
+<meta name="theme-color" content="#0f1b14">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" sizes="180x180" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAAH3ElEQVR42u3ceVBU9wHA8fd2ZVnYBbkPMSCR5ZK4RpFi4kAab40TG5KYdkKjncZOTSadMD2nTGLaTptm0mhmko5NhomZcWxHy0isSXS0JNGKGoxBiVxyeYAccuwCy+6yR/9w6jj2/ZZdILqs389/+tv9/YD35b23bx8rp5RtlAAlKn4EIA4QB4gDxAHiAHGAOEAcIA4QB0AcIA4QB4gDxAHiAHGAOEAcIA6AOEAcIA4QB4gDxAHiAHGAOEAcAHGAOEAcIA4QB4gDxAHiAHGAOEAcAHGAOEAcIA4QB4gDxAHiAHGAOADiAHGAOEAcIA4QB4gDxAHiAHEAxAHiAHGAOEAcIA4QB4gDxIHAN8PfvqBobXjhbOOCWEN6xOxZ+pgobZhWrZEkadRh67cNdQxfbxy48nXPxeMd5wdsQ2y/b5WcUrbRL/Zgsrw8OXdT9ur8hGyVLI/7eKfbdaKzdlfdocorX3u/yvvLf74iOVdxaFl5SYup0/PTWzbvUcsK+9pWU+ej5SU3//nPda/lxmd8Sz+o+v5Layp+dQ/tORbGpf9uyeac6FTvn6KWVQVJxoIk49mepldOfvBNXxu/6IF2ziFL8ksLnti3bptPZdwWVsX6P/w4Zx3bMqD2HGpZ9cbSnxQZCif7PajUpXnFs/Wx207tYosGyJ5jW/6myZdx06bs1b9Y9AxbNBD2HE8ZHinOWunhAWe6G8ubj53uqu+29MuSnKCLWpI470lDoTFmrugpLxg3nL/ecvhSNdt1GscRHxq5Lf850eiow/bqqV17mz679T+bBzuaBzt21x/5YfbK0rziIJXyV/6nh7ec6qoz2Ubu4s/0yY9f9fyAZ9IffX3pFsWhP1bvfq/24D19WClZ+LQuKERxyOFybq3ccVsZN7kl94d1h1/+4l235FZ8QJQ2bOv8DfzST9c4YkMiitIKRKPvnNv/2dVxLl0cbDv5wYVPRaPPZq7QC8qDv8fxVPojM1RqxaEuS//fav/lzSRv15QP2oYVh3RB2sfnLmXTTss4VqUsFg3tbfp81GHzZhKTbWR/y3/ES+SyaadfHOEa3fyY+0WjH7ed9H6qg61VoqH8hGzRzgn+G0dO9BxZUn7rZMA21Dhwxfupanqbbc4xxSGNOigj8j627jSLIy0iSTTU2H/Fp6mcbtfFwasTWAh+GkeiLkY01Ga+5utsbSbhU2bpotm60yyOSK1eNDRkH/V1tiG7RTQ0M1jP1p1mcdy4c0fRyJjPcQyPWSewEPz3payI6KLnxJ4iOu2F/8ZhddpFQzrfL2uGiZ8y6rSxdadZHKLLmpIkhWlCfZ1NrxHGYRIvBD+No3P4umgoNTzB19lSwxOFC4303cEDInFMBQ838WZEJvv2pcuyIXK2cKFBhYWsDuFBTXQPwK3LKd5d7Hla4vDBN31tHt5tTxdv7P9njE0TvSSxO8cUL7Z6OKiFBAV7Xi5khnYCx0ri8IHJNlJ7XXin+LrUJd5PtT71IdHQ6a76MZdDYXW78Cag+NBIz8sliB9AHFPm8KUvRUNPG77r5fWJcI3ue2lLxUtU+3oiYogYZ6fl4Xr8tTt4fhPgcey7+LnD5VQcStRFPf/AY95M8tKCJyKDwxSHLA7bR60nFIe+6m4UTViQNN/zioVJRtHQmZ5G4pgaPZbB/S3HRaM/W1BUIN4MN6yd850fzVsrGt3TcFR0Wb1p4KroEJAbnzEveo5oziht2Pr7hUex6q4G4pgyb53dOyK48j1Dpd65rET0JwuyJD+buWJH4YuiP5kcsA29c26/+DWnW3TEkSX5rYIXorRhii9k/lKwVXQZprq7oc9qDsg41BGP59z5VYfHRvut5uXJi0SvKlelLH54Vo5Kli0O25jLoVEH3RcWtzY1//dLNv8gc7lafCNPybG/ev7TyFbTteKslbJSWzEhM4vSCl2S22y3WB12layapY9ZMydvR+GLC+PSRROWVpW1m7t8+vZzolNF3/vxzvNf9TT5SRx37e9W/tFUaYyd+/2MZaIHLI7PXByf6dOcO2sPfNp+2vNjWk2dB1pPbBDcZBoTMrM0r7g0r9jLFWt6m8e9HZrDykSUVpVViO8D9dXuhiN/rv67N4/8bVWZh7uEvNdnNf+0crsUuO5mHE636+Uv3n27ptzlntQFaIfL+Xr1ntKqMi/f1x0ZG33+6JtXh3sns+igbXjL0TcD9UXs3Y/jxhni9rP7Nn7yWl1/+8RmONfbXHTwlZ21B3x6Vru5a23Frz8Z7xgk8mV3w5qKX/rPyUGgnXPcdsL/2Ee/WZWS91zWqryELC8/vKWq88KH9Yf+ffmse0LvfJntI1srtz+UOG9T9uplyYtE75vc5uS1C7vqDh25fGaSe7tpwV8+2efWU8LCJOODcQZDRFKSPjYyWB+s1kiSZHXaB6z/+9in3ovHOs71W6fsY5/iQiPy4rMejDM8EJ0aEzIzXKML14TKsjxkt5jslgGr+UJfe01vc3V3w+WhHume4XdxgHMOEAeIA8QB4gCIA8QB4gBxgDhAHCAOEAeIA8QB4gCIA8QB4gBxgDhAHCAOEAeIA8QBEAeIA8QB4gBxgDhAHCAOEAeIAyAOEAeIA8QB4gBxgDhAHCAOEAeIAyAOEAeIA8QB4gBxgDhAHCAOEAdAHCAOEAeIA8QB4gBxgDhAHCAOgDhAHCAOEAfuoP8CXSVac06qaQcAAAAASUVORK5CYII=">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="연습 출고">
+<style>
+  /* ===== 현장용 디자인 원칙 =====
+     - 장갑 낀 손/추운 창고 고려: 버튼·글씨 크게, 터치 영역 넉넉히
+     - 컴퓨터 약한 직원 고려: 한 화면 한 가지 일, 큰 단계 표시
+     - 실수 방지: 재고보다 많이 못 빼게, 확인 단계, 임박순 강조      */
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  :root{
+    --bg:#0f1b14; --card:#17271d; --card2:#1d3327;
+    --line:#2c4636; --txt:#eafff2; --dim:#8fb8a0;
+    --accent:#36d97b; --accent-d:#1f7d48;
+    --urgent:#ff5d5d; --urgent-bg:#3a1717;
+    --warn:#ffb84d; --warn-bg:#3a2d12;
+    --safe:#4db5ff; --safe-bg:#13283a;
+  }
+  body{
+    font-family:'Apple SD Gothic Neo','Malgun Gothic',-apple-system,sans-serif;
+    background:var(--bg); color:var(--txt);
+    max-width:480px; margin:0 auto; min-height:100vh;
+    display:flex; flex-direction:column;
+  }
+  /* 상단 바 */
+  .top{
+    background:var(--card); padding:18px 20px;
+    display:flex; align-items:center; gap:12px;
+    border-bottom:2px solid var(--line); position:sticky; top:0; z-index:10;
+  }
+  .top .back{
+    font-size:28px; width:44px; height:44px; line-height:44px; text-align:center;
+    background:var(--card2); border-radius:12px; cursor:pointer; user-select:none;
+    display:none;
+  }
+  .top.has-back .back{ display:block; }
+  .top h1{ font-size:21px; font-weight:800; letter-spacing:-0.5px; }
+  .top .sub{ font-size:13px; color:var(--dim); font-weight:500; margin-top:2px; }
+  /* 단계 표시 */
+  .steps{ display:flex; gap:6px; padding:14px 20px 4px; }
+  .steps .s{ flex:1; height:6px; border-radius:3px; background:var(--line); }
+  .steps .s.on{ background:var(--accent); }
+  /* 본문 */
+  .body{ flex:1; padding:16px 20px 120px; }
+  .hint{ font-size:15px; color:var(--dim); margin:4px 0 16px; font-weight:600; }
+  /* 재고 새로고침 줄 */
+  .reload-row{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin:4px 0 16px; }
+  .reload-btn{ flex:none; background:var(--card2); color:var(--accent); border:2px solid var(--accent-d);
+    border-radius:12px; padding:10px 14px; font-size:14px; font-weight:800; cursor:pointer; white-space:nowrap;
+    transition:transform .08s, opacity .15s; }
+  .reload-btn:active{ transform:scale(0.95); }
+  .reload-btn:disabled{ opacity:0.6; color:var(--dim); border-color:var(--line); }
+  /* 상품 5종 버튼 */
+  .prod{
+    width:100%; background:var(--card2); border:2px solid var(--line);
+    border-radius:18px; padding:22px 20px; margin-bottom:14px;
+    display:flex; align-items:center; justify-content:space-between;
+    cursor:pointer; transition:transform .08s, border-color .15s;
+  }
+  .prod:active{ transform:scale(0.98); border-color:var(--accent); }
+  .prod .pname{ font-size:23px; font-weight:800; }
+  .prod .pcode{ font-size:13px; color:var(--dim); margin-top:3px; font-weight:600; }
+  .prod .pstock{ text-align:right; }
+  .prod .pstock .n{ font-size:26px; font-weight:800; color:var(--accent); }
+  .prod .pstock .l{ font-size:12px; color:var(--dim); }
+  .dot{ width:14px;height:14px;border-radius:50%;display:inline-block;margin-right:8px;vertical-align:middle;}
+  /* LOT 카드 */
+  .lot{
+    width:100%; background:var(--card2); border:2px solid var(--line);
+    border-radius:16px; padding:18px; margin-bottom:12px; cursor:pointer;
+    transition:transform .08s, border-color .15s;
+  }
+  .lot:active{ transform:scale(0.98); }
+  .lot.urgent{ border-color:var(--urgent); }
+  .lot .row1{ display:flex; justify-content:space-between; align-items:baseline; }
+  .lot .lnum{ font-size:22px; font-weight:800; letter-spacing:0.5px; }
+  .lot .badge{ font-size:13px; font-weight:800; padding:5px 12px; border-radius:999px; }
+  .badge.urgent{ background:var(--urgent-bg); color:var(--urgent); }
+  .badge.warn{ background:var(--warn-bg); color:var(--warn); }
+  .badge.safe{ background:var(--safe-bg); color:var(--safe); }
+  .lot .row2{ display:flex; justify-content:space-between; margin-top:12px; align-items:flex-end;}
+  .lot .exp{ font-size:14px; color:var(--dim); font-weight:600; }
+  .lot .exp b{ color:var(--txt); font-weight:800; }
+  .lot .stock{ font-size:14px; color:var(--dim); }
+  .lot .stock b{ font-size:24px; color:var(--accent); font-weight:800; }
+  .fifo-tag{
+    display:inline-block; background:var(--accent); color:#04220f;
+    font-size:12px; font-weight:800; padding:3px 10px; border-radius:8px; margin-bottom:10px;
+  }
+  .just-tag{
+    display:inline-block; background:var(--safe-bg); color:var(--safe);
+    font-size:13px; font-weight:800; padding:4px 12px; border-radius:8px; margin-bottom:10px; margin-left:6px;
+  }
+  .lot.done{ opacity:0.42; }
+  .lot.done .lnum{ text-decoration:line-through; }
+  /* 수량 입력 패널 */
+  .qty-wrap{ text-align:center; padding-top:10px; }
+  .qty-info{ background:var(--card2); border-radius:16px; padding:18px; margin-bottom:24px; border:2px solid var(--line);}
+  .qty-info .qi-lot{ font-size:24px; font-weight:800; }
+  .qty-info .qi-meta{ font-size:14px; color:var(--dim); margin-top:6px; font-weight:600;}
+  .qty-info .qi-meta b{ color:var(--txt); }
+  .qbox{
+    font-size:64px; font-weight:800; color:var(--accent);
+    background:var(--card); border:3px solid var(--accent-d); border-radius:20px;
+    padding:24px; margin:0 0 8px; min-height:110px; display:flex; align-items:center; justify-content:center;
+  }
+  .qmax{ font-size:14px; color:var(--dim); margin-bottom:20px; font-weight:600;}
+  .qmax.over{ color:var(--urgent); font-weight:800;}
+  .pad{ display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+  .key{
+    background:var(--card2); border:2px solid var(--line); border-radius:16px;
+    font-size:32px; font-weight:700; padding:20px 0; cursor:pointer; color:var(--txt);
+    transition:transform .06s, background .1s;
+  }
+  .key:active{ transform:scale(0.94); background:var(--accent-d); }
+  .key.fn{ font-size:20px; color:var(--dim); }
+  /* 하단 고정 버튼 */
+  .footer{
+    position:fixed; bottom:0; left:50%; transform:translateX(-50%);
+    width:100%; max-width:480px; padding:16px 20px 22px;
+    background:linear-gradient(transparent, var(--bg) 22%);
+  }
+  .btn{
+    width:100%; border:none; border-radius:18px; padding:22px;
+    font-size:21px; font-weight:800; cursor:pointer; color:#04220f;
+    background:var(--accent); transition:transform .08s, opacity .15s;
+  }
+  .btn:active{ transform:scale(0.98); }
+  .btn:disabled{ background:var(--line); color:var(--dim); }
+  .btn.ghost{ background:var(--card2); color:var(--txt); border:2px solid var(--line); }
+  /* 완료 토스트 */
+  .toast{
+    position:fixed; left:50%; top:40%;
+    transform:translateX(-50%); background:var(--accent); color:#04220f;
+    padding:24px 30px; border-radius:20px; font-size:20px; font-weight:800;
+    opacity:0; pointer-events:none; transition:opacity .25s, transform .25s; z-index:50;
+    text-align:center; box-shadow:0 12px 40px rgba(0,0,0,.5);
+  }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(-10px); }
+  /* 오늘 출고 요약 */
+  .today{ margin-top:8px; }
+  .today h3{ font-size:15px; color:var(--dim); margin-bottom:10px; font-weight:700;}
+  .thead{ font-size:13px; color:var(--accent); font-weight:800; margin:14px 0 7px;
+    display:flex; justify-content:space-between; align-items:baseline; }
+  .thead-sum{ color:var(--dim); font-weight:700; }
+  .thead-break{ font-size:12.5px; color:var(--dim); margin:0 0 9px; display:flex; flex-wrap:wrap; gap:6px 12px; }
+  .thead-break .bd{ white-space:nowrap; } .thead-break .bd-c{ color:var(--txt); font-weight:800; }
+  .tcard{ background:var(--card2); border-radius:12px; padding:14px 16px; margin-bottom:8px;
+    display:flex; justify-content:space-between; align-items:center; font-size:15px;}
+  .tcard .tl{ font-weight:700; }
+  .tcard .tr{ color:var(--accent); font-weight:800; font-size:18px; }
+  .empty{ color:var(--dim); font-size:14px; text-align:center; padding:20px; }
+  .demo-note{
+    background:var(--warn-bg); color:var(--warn); font-size:13px; font-weight:600;
+    padding:10px 14px; border-radius:10px; margin:0 20px 12px; text-align:center; line-height:1.5;
+  }
+  /* [v3.9] 기준 시각 — 화면 숫자가 언제 받은 값인지. 3분 지나면 주황. */
+  .asof{ font-size:12.5px; color:var(--dim); font-weight:700; margin:-6px 0 12px; }
+  .asof.old{ color:var(--warn); }
+  .asof.none{ color:var(--urgent); }
+  /* [v3.9] 전송 실패 빨간 띠 — 모든 화면 맨 위에 고정. 사라지지 않는다. */
+  .failband{ background:var(--urgent-bg); border:2px solid var(--urgent); color:var(--urgent); border-radius:14px;
+    padding:12px 14px; margin:0 0 14px; font-size:14.5px; font-weight:800; line-height:1.5;
+    display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .failband .fb-sub{ display:block; font-size:12.5px; font-weight:600; color:#ffb3b3; margin-top:4px; }
+  .failband .fb-btn{ flex:none; background:var(--urgent); color:#fff; border:none; border-radius:10px;
+    padding:10px 12px; font-size:14px; font-weight:800; cursor:pointer; white-space:nowrap; }
+  .failband .fb-btn:disabled{ opacity:.6; }
+  /* [v3.9] 재고를 아직 못 받았을 때 — 견본 숫자 대신 이 상자. */
+  .stockwait{ background:var(--card2); border:2px solid var(--line); border-radius:16px; padding:22px 16px;
+    margin:0 0 14px; text-align:center; font-size:17px; font-weight:800; color:var(--dim); line-height:1.5; }
+  .stockwait.fail{ border-color:var(--urgent); color:var(--urgent); }
+  .stockwait .reload-btn{ margin-top:12px; }
+  /* 작업자(출고관리자) 선택 — 수량 화면 */
+  .worker-box{ background:var(--card2); border:2px solid var(--line); border-radius:16px;
+    padding:16px; margin-bottom:18px; text-align:left; }
+  .worker-box.need{ border-color:var(--warn); }
+  .worker-label{ font-size:14px; font-weight:700; color:var(--dim); margin-bottom:10px; }
+  .worker-label .req{ color:var(--warn); font-weight:800; }
+  .worker-select{ width:100%; height:60px; border-radius:14px; background:var(--card);
+    color:var(--txt); border:2px solid var(--accent-d); font-size:22px; font-weight:700;
+    padding:0 16px; -webkit-appearance:none; appearance:none;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 24 24' fill='none' stroke='%238fb8a0' stroke-width='2.5'><path d='M6 9l6 6 6-6'/></svg>");
+    background-repeat:no-repeat; background-position:right 16px center; }
+  .worker-select:focus{ outline:none; border-color:var(--accent); }
+  .worker-select.unset{ color:var(--warn); border-color:var(--warn); }
+  .worker-hint{ font-size:13.5px; color:var(--warn); margin-top:10px; font-weight:600; }
+  /* 유통기한 표시 — 수량 화면 */
+  .exp-notice{ background:var(--safe-bg); border:2px solid #2f5a6e; border-radius:16px;
+    padding:16px; margin-bottom:18px; text-align:left; }
+  .exp-notice .en-label{ font-size:13px; color:var(--safe); font-weight:700; letter-spacing:.3px; }
+  .exp-notice .en-date{ font-size:26px; font-weight:800; color:#bfe6ff; margin-top:4px; }
+  .exp-notice .en-sub{ font-size:13px; color:var(--dim); margin-top:4px; font-weight:600; }
+  /* 물류로스 입력칸 — 수량 화면 (선택사항, 깨짐·불량 시에만) */
+  .loss-box{ background:var(--card2); border:2px solid var(--line); border-radius:16px;
+    padding:16px; margin-bottom:18px; text-align:left; }
+  .loss-box.on{ border-color:var(--warn); }
+  .loss-label{ font-size:14px; font-weight:700; color:var(--dim); margin-bottom:4px; }
+  .loss-sub{ font-size:12.5px; color:var(--dim); margin-bottom:10px; font-weight:600; }
+  .loss-row{ display:flex; align-items:center; gap:12px; min-width:0; }
+  .loss-input{ flex:1; min-width:0; width:100%; height:56px; border-radius:14px; background:var(--card);
+    border:2px solid var(--line); color:var(--txt); font-size:24px; font-weight:800;
+    text-align:center; }
+  .loss-input:focus{ outline:none; border-color:var(--warn); }
+  .loss-input.has{ border-color:var(--warn); color:var(--warn); }
+  .loss-unit{ flex:none; white-space:nowrap; font-size:16px; font-weight:700; color:var(--dim); }
+  /* ===== [v3] QUICK 출고 ===== */
+  .quick-btn{ width:100%; background:linear-gradient(135deg,#12432a,#1f7d48); color:#eafff2;
+    border:2px solid var(--accent-d); border-radius:18px; padding:18px 20px; margin:0 0 16px;
+    font-size:19px; font-weight:800; cursor:pointer; text-align:left;
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    transition:transform .08s; }
+  .quick-btn:active{ transform:scale(0.98); }
+  .quick-btn .qb-sub{ font-size:12.5px; color:#bfe8cf; font-weight:600; margin-top:4px; }
+  .quick-btn .qb-arrow{ font-size:28px; flex:none; }
+  .qrow{ background:var(--card2); border:2px solid var(--line); border-radius:14px;
+    padding:12px 14px; margin-bottom:9px; display:flex; align-items:center; gap:10px; }
+  .qrow .qname{ flex:1; min-width:0; font-size:15.5px; font-weight:700; line-height:1.35; }
+  .qrow input{ flex:none; width:86px; height:52px; border-radius:12px; background:var(--card);
+    border:2px solid var(--line); color:var(--txt); font-size:22px; font-weight:800; text-align:center; }
+  .qrow input:focus{ outline:none; border-color:var(--accent); }
+  .qrow.has{ border-color:var(--accent-d); }
+  .qrow.has input{ border-color:var(--accent-d); color:var(--accent); }
+  .sum-card{ background:var(--card2); border:2px solid var(--line); border-radius:16px;
+    padding:4px 16px; margin-bottom:14px; }
+  .sum-row{ display:flex; justify-content:space-between; align-items:center;
+    padding:13px 0; border-bottom:1px solid var(--line); }
+  .sum-row:last-child{ border-bottom:none; }
+  .sum-row .sname{ font-size:18px; font-weight:800; }
+  .sum-row .sneed{ font-size:22px; font-weight:800; color:var(--accent); text-align:right; }
+  .sum-row .sstock{ font-size:12.5px; color:var(--dim); font-weight:600; margin-top:2px; text-align:right; }
+  .sum-row.short .sneed{ color:var(--urgent); }
+  .sum-row.short .sstock{ color:var(--urgent); }
+  .sum-row.zero{ opacity:0.38; }
+  .short-note{ background:var(--warn-bg); color:var(--warn); font-size:13.5px; font-weight:700;
+    padding:12px 14px; border-radius:12px; margin-bottom:14px; line-height:1.55; }
+  .quick-banner{ background:#12432a; border:2px solid var(--accent-d); border-radius:14px;
+    padding:12px 16px; margin:0 0 14px; }
+  .quick-banner .qb-step{ font-size:12.5px; color:var(--accent); font-weight:800; letter-spacing:.3px; }
+  .quick-banner .qb-main{ font-size:18px; font-weight:800; margin-top:3px; }
+  .quick-banner.done{ border-color:var(--safe); background:var(--safe-bg); }
+  .quick-banner.done .qb-step{ color:var(--safe); }
+  /* [v3.5] 현장용 — '지금 나갈 물량 없습니다' 큰 한 줄 */
+  .allclear{ background:#12432a; border:2px solid var(--accent-d); border-radius:16px;
+    padding:26px 16px; margin:0 0 14px; text-align:center; }
+  .allclear .ac-main{ font-size:25px; font-weight:800; color:var(--accent); line-height:1.35; }
+  .allclear .ac-sub{ font-size:13.5px; color:#bfe8cf; font-weight:600; margin-top:8px; }
+  /* [v3.5] 현장용 — '지금 뺄 물량' 제목 */
+  .worktitle{ font-size:19px; font-weight:800; color:var(--txt); margin:2px 0 12px; }
+  /* [v3.5] 접기 버튼 (계산 과정) — 눈에 띄지 않게. 현장이 누를 것이 아니다. */
+  .foldbtn{ width:100%; background:transparent; color:var(--dim); border:2px solid var(--line);
+    border-radius:12px; padding:12px; font-size:14px; font-weight:800; cursor:pointer;
+    margin-bottom:14px; transition:transform .08s; }
+  .foldbtn:active{ transform:scale(0.98); }
+  /* [v3.5] 제외 물량 한 줄 */
+  .exrow{ background:var(--warn-bg); color:var(--warn); border-radius:12px;
+    padding:12px 14px; margin-bottom:12px; display:flex; align-items:center;
+    justify-content:space-between; gap:10px; font-size:13.5px; font-weight:700; line-height:1.5; }
+  .exrow .ex-btn{ flex:none; background:transparent; color:var(--warn); border:2px solid var(--warn);
+    border-radius:10px; padding:8px 12px; font-size:13px; font-weight:800; cursor:pointer; white-space:nowrap; }
+  /* [v3.3] 수동 출고 — 사유 선택 */
+  .why-box{ background:var(--card2); border:2px solid var(--line); border-radius:16px;
+    padding:14px 16px; margin:0 0 14px; }
+  .why-box.need{ border-color:var(--warn); }
+  .why-label{ font-size:13.5px; font-weight:700; color:var(--dim); margin-bottom:10px; }
+  .why-label .req{ color:var(--warn); font-weight:800; }
+  .why-chips{ display:flex; flex-wrap:wrap; gap:8px; }
+  .why-chip{ flex:1 1 44%; background:var(--card); border:2px solid var(--line); border-radius:12px;
+    padding:13px 10px; font-size:15.5px; font-weight:800; color:var(--txt); cursor:pointer;
+    transition:transform .06s, border-color .12s; }
+  .why-chip:active{ transform:scale(0.97); }
+  .why-chip.on{ border-color:var(--accent); color:var(--accent); background:#12432a; }
+  .why-etc{ width:100%; height:50px; margin-top:10px; border-radius:12px; background:var(--card);
+    border:2px solid var(--warn); color:var(--txt); font-size:16px; font-weight:700; padding:0 14px; }
+  .why-etc:focus{ outline:none; border-color:var(--accent); }
+  .why-hint{ font-size:13px; color:var(--warn); margin-top:9px; font-weight:600; }
+  /* [v3.1] 오늘 발송분 불러오기 버튼 */
+  .today-btn{ width:100%; background:var(--safe-bg); color:#bfe6ff; border:2px solid #2f5a6e;
+    border-radius:14px; padding:15px 16px; margin:0 0 12px; font-size:16.5px; font-weight:800;
+    cursor:pointer; transition:transform .08s; }
+  .today-btn:active{ transform:scale(0.98); }
+</style>
+</head>
+<body>
+  <div class="top" id="top">
+    <div class="back" id="back">‹</div>
+    <div>
+      <h1 id="title">에너지바 출고</h1>
+      <div class="sub" id="sub">상품을 선택하세요</div>
+    </div>
+  </div>
+  <div class="steps">
+    <div class="s on" id="st1"></div>
+    <div class="s" id="st2"></div>
+    <div class="s" id="st3"></div>
+  </div>
+
+  <div class="demo-note" style="background:#3a1747;color:#f0b3ff;border:2px solid #c66bff;font-size:15px;font-weight:800;">🧪 연습용 — 「연습사본_1125」 시트에만 기록됩니다. 실제 재고와 무관합니다.</div>
+
+  <div class="body" id="screen"></div>
+
+  <div class="footer" id="footer"></div>
+  <div class="toast" id="toast"></div>
+
+<script>
+/* ===== 실제 LOT 데이터 (LOT재고_운영 시트에서 가져옴, 재고>0만) ===== */
+const PRODUCTS = [
+  {code:'EAE1CR', name:'크랜베리', color:'#ff5d5d'},
+  {code:'EAE1CA', name:'카카오',   color:'#a06a3f'},
+  {code:'EAE1ST', name:'스트로베리', color:'#ff7eb0'},
+  {code:'EAE1BK', name:'블랙',     color:'#9da3ad'},
+  {code:'EAE1NU', name:'통견과',   color:'#ffb84d'},
+];
+/* ===== LOT 데이터 =====
+   평소엔 페이지가 켜질 때 loadFromSheet()가 시트의 'LOT재고(운영)'에서
+   실시간으로 받아와 이 배열을 통째로 교체한다(화면 재고 = 시트 재고).
+   아래 값들은 시트에서 못 받아왔을 때(네트워크/CORS 등) 쓰는 "대비용 기본값"일 뿐이다.
+   ※ 화면에 옛 숫자(예: 크랜베리 1076)가 보이면 시트에서 못 받아온 것 → '재고 새로고침' 누르거나 새로고침. */
+let LOTS = [];   // [v3.9] 견본 재고 삭제 — 진짜 재고가 오기 전엔 '불러오는 중'을 보여준다(STOCK_STATE).
+// [v3.9] 재고 수신 상태 · 기준 시각 · 번호표 · 전송 대기열
+let STOCK_STATE='pending';      // 'pending' = 아직 못 받음 · 'ok' = 받음 · 'fail' = 통신 실패(받아둔 게 있으면 그 값 유지)
+let lastStockAt=0;              // 마지막으로 재고를 받은 시각(ms)
+let minLastRow=0;               // 방금 내가 기록한 장부 줄 번호(스크립트 v4.5 lastRow) — 이보다 앞선 재고 답은 버린다
+const reqSeq={stock:0, orders:0}, appliedSeq={stock:0, orders:0};   // 번호표: 보낸 번호 / 반영된 번호
+let sendInFlight=0;             // 지금 보내는 중인 출고 기록 수 — 이 동안 도착한 재고 답은 버린다
+let PENDING_SENDS=[];           // 못 보낸 기록 [{rid, body, label, tries, err}] — 폰에 저장하지 않는다(대표 결정)
+let sendBusy=false;
+const DIAG_ON = /[?&]diag=1/.test(location.search);   // 주소에 ?diag=1 → 속도 숫자 표시
+const STALE_MS = 3*60*1000;     // 기준 시각 주황색 = 3분
+const AUTO_REFRESH_MS = 60*1000;   // 돌아왔을 때 자동으로 새로 받는 기준 = 1분
+const RESEND_MS = 30*1000;      // 못 보낸 기록 자동 재전송 간격 = 30초
+
+let view='products', curProduct=null, curLot=null, qty='', loss=0;
+// 구글 시트 연결 주소 (운영용)
+const SHEET_URL='https://script.google.com/macros/s/AKfycbzPaH17WeZ2mrZvJauG0u4MTegRxBjrym_DDbAV3UfCMAbhCEqO5p3AMII9ge6T-UQFhQ/exec';   // [연습용] 연습 사본 주소
+
+// [v3.4.1] 시간 측정 표시. true면 '재고 새로고침' 후 걸린 시간을 보여준다.
+//   총시간 = 통신(왕복) + 서버계산 + 화면그리기.
+//   어디가 느린지 사람이 눈으로 알 수 있게 나눠서 띄운다.
+//   나중에 필요 없어지면 false로만 바꾸면 된다.
+const SHOW_TIMING = DIAG_ON;   // [v3.9] 현장 화면에서는 끔. 주소 뒤에 ?diag=1 을 붙이면 종전처럼 보인다.
+let todayOut=[]; // 오늘 출고 기록 (이 미리보기 안에서만)
+let RECENTS=[];  // [v2] 시트에서 받아온 최근 5일 출고기록 (화면 하단 '최근 출고 내역')
+let justOut={};  // 방금 출고한 LOT별 수량 (LOT 목록에 "방금 N개" 표시용)
+
+// ===== [v3] QUICK 출고 상태 =====
+// CALC        : 시트 '구성표(수정❌)'에서 받아온 분해표 { items:[{name, mix:{코드:개수}}] }
+// quickInputs : QUICK 입력 화면의 상품명별 입력 수량 (문자열)
+// quick       : 출고 진행 상태 { need, remaining, order, idx } — 없으면 null(평소 모드)
+let CALC={items:[]};
+let quickInputs={};
+let quick=null;
+let TODAY_ORDERS=null;   // [v3.1] 구버전 호환 — 스크립트가 내려주는 오늘 하루치 집계
+// [v3.4] 최근 N일 주문 집계 { days, from, to, rows, orders, unmapped, truncated }
+//   스크립트 v4.1+ 의 recentOrders. 없으면 todayOrders로 후퇴한다(구버전 스크립트 대응).
+let ORDERS=null;
+// [v3.4] 주문을 한 번이라도 받아봤는지 / 통신이 실패했는지.
+//   'pending' = 아직 못 받음 · 'ok' = 받음 · 'fail' = 통신 실패
+//   0건과 "못 받음"을 구분하기 위해 필요하다. 둘을 섞으면 출고를 빠뜨린다.
+let ORDERS_STATE='pending';
+// [v3.7] 도장 안 찍힌 주문 — 스크립트 v4.3의 pending.
+//   { days, from, to, rows, orders:{구성표상품명:수량}, list:[{id,key,ch,name,date,items,um}], unmapped, truncated, soaked }
+//   있으면 뺄셈 경로를 전부 우회한다. 없으면(구판 스크립트) v3.6 뺄셈 경로 그대로.
+let PENDING=null;
+// [v3.7] 도장 실패 기록. { keys:[...], n, at } — 첫 화면 빨간 띠 + [다시 찍기]. null이면 정상.
+let soakFail=null;
+let soakBusy=false;
+// [v3.7] 포함된 주문 목록 펼침
+let showList=false;
+// [v3.8] '이 주문만' 체크 — { '채널|주문키': true }. 비어 있으면 전체.
+let pickIds={};
+// [v3.10] 수동 도장 — 최근 수동 도장 목록(스크립트 v4.6이 내려줌) · 확인 화면 · [마치기] 안 눌렀어요 띠
+let MANUAL=[];           // [{key,ch,name,date,worker,note}]
+let MANUAL_OK=false;     // 스크립트가 v4.6 이상인가(manualSoaks 를 내려주는가)
+let showManual=false;    // 첫 화면 '최근 수동 도장 보기' 펼침
+let ask=null;            // 확인 화면 { mode:'soak'|'unsoak', list:[...] }
+let askClosing=false;    // 확인 화면을 닫는 중(뒤로가기 한 칸 소비)
+let leaveWarn=null;      // { n: 이번 QUICK에서 기록한 개수 } — [확인] 누를 때까지
+let quickDeduct=true;    // [v3.2] ②에서 기출고를 뺄지 (기본 켬 · 화면에서 끌 수 있음)
+// [v3.5] 접었다 펴는 화면 상태.
+//   showCalc = 계산 과정(뺄셈 줄) 펼침 · showExcl = 제외 물량 상세 펼침
+//   ★ 기본은 둘 다 접힘. 현장은 '할 일'만 보고, 검증 숫자는 눌러야 나온다(교훈 ㉛).
+let showCalc=false, showExcl=false;
+// [v3.3] QUICK 모드 — 'order'(주문 출고) | 'manual'(수동 출고=계산기)
+//   manual: 자동 채우기·기출고 차감을 걸지 않는다. 사유를 골라 기록 memo에 남긴다.
+let quickMode='order';
+// [v3.6] '내부사용' → '수동채널주문'.
+//   수동채널주문 = 진짜 손님 주문인데 송장자동화에 주문건이 안 들어오는 신규 채널(테스트 입점 중).
+//   내부사용은 '기타' 직접입력으로 적는다.
+const WHY_LIST=['서비스(맛보기)','샘플','수동채널주문','기타'];
+// [v3.6] 사유 → 출고유형(F열) 번역표. 여기 없는 사유는 전부 '주문외출고'.
+//   시트 출고유형 드롭다운에 '주문외출고'·'수동채널주문' 두 줄이 추가돼 있어야 한다.
+const WHY_OTYPE={ '수동채널주문':'수동채널주문' };
+let whyPick='', whyEtc='';
+
+// ===== 작업자(출고관리자) =====
+// 시트 '작업자목록' B열에서 받아오기 전/실패 시 쓰는 기본 목록.
+// (받아오면 시트 최신값으로 덮어씀 → 시트만 고치면 화면도 따라옴)
+let WORKERS=['김현정','이성은','김경희','이정훈','문예지','한규리','최보경','배인경'];
+let currentWorker='';  // 직전에 고른 작업자 기억(같은 사람이 LOT 여러 개 연달아 찍을 때 편함)
+
+// 페이지 열릴 때(또는 '재고 새로고침' 버튼) 시트에서 한 번에 받아온다.
+//   workers(작업자) + lots(현재 LOT 재고) + today(오늘 날짜) + [v3] calc(QUICK 분해표)
+// 실패해도 화면은 기본 목록·기본 LOT(코드 박힌 샘플)으로 계속 동작.
+let SHEET_TODAY='';   // 시트가 알려준 오늘 날짜(받기 전엔 빈값)
+function loadFromSheet(opts){
+  // [v3.9] 재고(part=stock)와 주문(part=orders)을 따로 받는다. opts.part 가 없으면 둘 다 동시에.
+  //   · 번호표: 요청마다 번호를 붙이고, 더 새 답이 이미 반영됐으면 늦게 온 옛 답은 버린다.
+  //   · 기록 전송 중(sendInFlight>0)에 도착한 재고 답은 버린다 — 기록 성공 뒤 재고를 다시 받는다.
+  //   · 스크립트 v4.5의 lastRow 가 "방금 내가 기록한 줄(minLastRow)"보다 앞서면 버리고 1.5초 뒤 한 번 더 받는다.
+  //   · 옛 스크립트(part 모름)는 둘 다 전부를 돌려주지만, 각 답에서 제 몫만 쓰므로 그대로 동작한다.
+  opts = opts || {};
+  if(SHEET_URL.indexOf('http')!==0) return;
+  const parts = opts.part==='stock' ? ['stock'] : (opts.part==='orders' ? ['orders'] : ['stock','orders']);
+  if(opts.btn){ opts.btn.disabled=true; opts.btn.textContent='불러오는 중…'; }
+  const t0 = Date.now();
+  let left = parts.length, failed = 0, diagRes = null, tNet = 0;
+  parts.forEach(part=>{
+    const seq = ++reqSeq[part];
+    const url = SHEET_URL + '?part=' + part + (SHOW_TIMING ? '&diag=1' : '');
+    fetch(url,{method:'GET'})
+      .then(r=>r.json())
+      .then(res=>{
+        if(!tNet) tNet = Date.now() - t0;
+        if(part==='stock' && res && res.diag) diagRes = res;
+        if(seq < appliedSeq[part]){ console.log('[번호표] 옛 답 버림', part, seq, '<', appliedSeq[part]); return; }
+        if(part==='stock'){
+          if(sendInFlight>0){ console.log('[번호표] 기록 전송 중 — 재고 답 보류(성공 뒤 다시 받음)'); return; }
+          const lr = (res && res.lastRow!=null) ? Number(res.lastRow) : null;
+          if(lr!=null && minLastRow && lr < minLastRow){
+            console.log('[번호표] 내 기록보다 앞선 장부 답 버림 lastRow', lr, '<', minLastRow);
+            if(!opts._retried) setTimeout(()=>loadFromSheet({part:'stock', _retried:true}), 1500);
+            return;
+          }
+          applyStock_(res); appliedSeq.stock = seq;
+        }else{
+          applyOrders_(res); appliedSeq.orders = seq;
+        }
+      })
+      .catch(err=>{
+        failed++;
+        console.log('시트에서 받아오기 실패('+part+'):', err);
+        if(part==='stock'){ if(STOCK_STATE!=='ok') STOCK_STATE='fail'; if(view==='products'||view==='lots') render(); }
+        else { if(ORDERS_STATE!=='ok') ORDERS_STATE='fail'; if(view==='quick'||view==='products') render(); }
+      })
+      .then(()=>{
+        left--;
+        if(left>0 || !opts.btn) return;
+        const tot = Date.now() - t0;
+        if(failed){ opts.btn.textContent='⚠ 실패 · 다시'; setTimeout(()=>resetReloadBtn(opts.btn),1800); return; }
+        if(SHOW_TIMING){
+          const raw = (diagRes && diagRes.diag && diagRes.diag.total) ? diagRes.diag.total : 0;
+          const srv = Math.min(raw, tNet||tot), net = Math.max(0, (tNet||tot) - srv), draw = Math.max(0, tot - (tNet||tot));
+          opts.btn.textContent = '✓ 받음 ('+(tot/1000).toFixed(1)+'초)';
+          showToast('⏱ 총 '+(tot/1000).toFixed(1)+'초<br>통신 '+(net/1000).toFixed(1)+'초 · 서버 '+(srv/1000).toFixed(1)+'초 · 화면 '+(draw/1000).toFixed(1)+'초');
+          console.log('[속도] 총', tot, 'ms', diagRes && diagRes.diag);
+        } else {
+          opts.btn.textContent='✓ 최신 재고 받음';
+        }
+        setTimeout(()=>resetReloadBtn(opts.btn),600);
+      });
+  });
+}
+/** [v3.9] 재고 묶음 답 반영 — 작업자·오늘·최근 출고·구성표·LOT 재고. (종전 loadFromSheet 의 해당 부분을 떼어낸 것) */
+function applyStock_(res){
+  if(!res) return;
+  if(Array.isArray(res.workers) && res.workers.length){
+    WORKERS=res.workers;
+    const sel=document.getElementById('workerSelect');
+    if(sel) fillWorkerSelect(sel);
+  }
+  if(res.today) SHEET_TODAY=res.today;
+  if(Array.isArray(res.records)) RECENTS=res.records;
+  if(res.calc && Array.isArray(res.calc.items) && res.calc.items.length){
+    const wasEmpty = !CALC.items.length;
+    CALC = res.calc;
+    if(wasEmpty && view==='quick') render();
+  }
+  if(Array.isArray(res.lots)){
+    LOTS = res.lots.map(l=>({
+      lot:   l.lot,
+      code:  l.code,
+      stock: Number(l.stock)||0,
+      exp:   l.exp || '',
+      days:  (l.left!=null ? Number(l.left) : 0)
+    }));
+    STOCK_STATE='ok'; lastStockAt=Date.now();
+    // 상품/LOT 화면이 떠 있으면 새 재고로 다시 그림 (수량 입력 중이면 건드리지 않음)
+    if(view==='products' || view==='lots') render();
+    updateAsof_();
+  }
+}
+/** [v3.9] 주문 답 반영 — todayOrders · pending · recentOrders. (종전 loadFromSheet 의 해당 부분을 떼어낸 것) */
+function applyOrders_(res){
+  if(!res) return;
+  if(res.todayOrders) TODAY_ORDERS = res.todayOrders;
+  if(res.pending!==undefined || res.recentOrders!==undefined || res.todayOrders!==undefined){
+    PENDING = (res.pending && typeof res.pending==='object') ? res.pending : null;
+  }
+  // [v3.10] 최근 수동 도장 목록. 이 값이 오면 스크립트 v4.6 이상.
+  if(Array.isArray(res.manualSoaks)){ MANUAL=res.manualSoaks; MANUAL_OK=true; if(view==='products' && !ask) render(); }
+  if(res.recentOrders || res.todayOrders){
+    const wasNull = !ORDERS;
+    ORDERS = res.recentOrders || res.todayOrders;
+    ORDERS_STATE = 'ok';
+    if((wasNull || view==='quick') && (view==='quick'||view==='products')) render();
+  }
+}
+/** [v3.9] "HH:MM 기준" 글자. 3분 지나면 old · 아직 못 받았으면 none. */
+function asofHTML(){
+  if(!lastStockAt) return '<div class="asof none" id="asof">재고를 아직 못 받았어요</div>';
+  const d=new Date(lastStockAt), z=n=>String(n).padStart(2,'0');
+  const old = (Date.now()-lastStockAt) > STALE_MS;
+  const mins = Math.floor((Date.now()-lastStockAt)/60000);
+  return '<div class="asof'+(old?' old':'')+'" id="asof">'+z(d.getHours())+':'+z(d.getMinutes())+' 기준'+(old?' · '+mins+'분 지남 — 새로고침 권장':'')+'</div>';
+}
+function updateAsof_(){
+  const el=document.getElementById('asof'); if(!el) return;
+  const tmp=document.createElement('div'); tmp.innerHTML=asofHTML();
+  el.className=tmp.firstChild.className; el.textContent=tmp.firstChild.textContent;
+}
+setInterval(updateAsof_, 20000);
+/** [v3.9] 다른 앱·꺼진 화면에서 돌아왔을 때 — 못 보낸 기록 재전송 + (1분 넘었으면) 재고 새로 받기. 수량 입력 화면은 건드리지 않는다. */
+function onResume_(){
+  if(document.visibilityState && document.visibilityState!=='visible') return;
+  if(!lastStockAt && STOCK_STATE==='pending') return;   // 켜질 때의 첫 요청이 이미 나가 있음 — 두 번 받지 않는다
+  if(PENDING_SENDS.length) retrySends();
+  if((view==='products'||view==='lots') && (Date.now()-lastStockAt) > AUTO_REFRESH_MS){
+    loadFromSheet(view==='products' ? {} : {part:'stock'});
+  }
+}
+document.addEventListener('visibilitychange', onResume_);
+window.addEventListener('pageshow', onResume_);
+/* ═══════════ [v3.9] 출고 기록 보내기 · 실패 띠 · 재전송 ═══════════ */
+/** 접수번호 — 기록마다 하나. 스크립트 v4.5는 같은 번호를 두 번 쓰지 않는다. */
+function makeRid_(lot){
+  const d=new Date(), z=n=>String(n).padStart(2,'0');
+  return 'out-'+d.getFullYear()+z(d.getMonth()+1)+z(d.getDate())+'-'+z(d.getHours())+z(d.getMinutes())+z(d.getSeconds())+'-'+Math.random().toString(36).slice(2,6)+'-'+(lot||'');
+}
+/** 출고 기록 1건 보내기. job = { rid, body, label, tries } */
+function sendRecord_(job){
+  sendInFlight++;
+  return fetch(SHEET_URL,{ method:'POST', body:JSON.stringify(job.body) })
+    .then(r=>r.text())
+    .then(txt=>{
+      let j=null; try{ j=JSON.parse(txt); }catch(e){}
+      if(j && j.ok===true){
+        if(j.lastRow!=null) minLastRow = Math.max(minLastRow, Number(j.lastRow)||0);
+        PENDING_SENDS = PENDING_SENDS.filter(x=>x.rid!==job.rid);
+        showToast(j.dup ? ('✓ '+job.label+'<br><span style="font-size:14px">이미 기록돼 있었어요(중복 안 됨)</span>') : ('✓ '+job.label+'<br>시트에 기록됨'));
+        return true;
+      }
+      queueFail_(job, (j && j.error) ? String(j.error).slice(0,80) : '기록 안 됨');
+      return false;
+    })
+    .catch(err=>{ queueFail_(job, '전송 오류 — 인터넷 확인'); return false; })
+    .then(ok=>{ sendInFlight=Math.max(0, sendInFlight-1); if(ok) loadFromSheet({part:'stock'}); else render(); return ok; });
+}
+/** 실패 → 대기열에 넣고(같은 rid 는 한 번만) 띠·소리. */
+function queueFail_(job, err){
+  job.tries=(job.tries||0)+1; job.err=err||'';
+  if(!PENDING_SENDS.some(x=>x.rid===job.rid)){ PENDING_SENDS.push(job); alertUser_(); }
+  showToast('🚨 기록 안 됨 — '+job.label+'<br><span style="font-size:14px">위쪽 빨간 띠의 [다시 보내기]</span>');
+}
+/** 경고음 2회 + 진동. 폰이 무음이면 진동만. 실패해도 조용히 넘어간다. */
+function alertUser_(){
+  try{ if(navigator.vibrate) navigator.vibrate([250,120,250]); }catch(e){}
+  try{
+    const AC = window.AudioContext || window.webkitAudioContext; if(!AC) return;
+    const ctx = new AC(); const t=ctx.currentTime;
+    [0,0.35].forEach(off=>{ const o=ctx.createOscillator(), g=ctx.createGain(); o.type='square'; o.frequency.value=880;
+      g.gain.setValueAtTime(0.0001,t+off); g.gain.exponentialRampToValueAtTime(0.25,t+off+0.02); g.gain.exponentialRampToValueAtTime(0.0001,t+off+0.25);
+      o.connect(g); g.connect(ctx.destination); o.start(t+off); o.stop(t+off+0.3); });
+    setTimeout(()=>{ try{ ctx.close(); }catch(e){} }, 1500);
+  }catch(e){}
+}
+/** 못 보낸 기록 전부 다시 보내기(한 건씩 차례로). 버튼·30초 타이머·돌아왔을 때 공용. */
+function retrySends(){
+  if(sendBusy || !PENDING_SENDS.length) return;
+  sendBusy=true; render();
+  const jobs = PENDING_SENDS.slice();
+  let p = Promise.resolve();
+  jobs.forEach(job=>{ p = p.then(()=>sendRecord_(job)); });
+  p.then(()=>{ sendBusy=false; render(); });
+}
+setInterval(()=>{ if(PENDING_SENDS.length && !sendBusy && document.visibilityState!=='hidden') retrySends(); }, RESEND_MS);
+/** 빨간 띠 — 모든 화면 맨 위. render() 가 마지막에 붙인다. */
+function failBandHTML(){
+  if(!PENDING_SENDS.length) return '';
+  const f=PENDING_SENDS[0], more=PENDING_SENDS.length-1;
+  return `<div class="failband">
+    <span>🚨 기록 안 됨 — ${f.label}${more>0?' <span style="font-weight:600">(외 '+more+'건)</span>':''}
+      <span class="fb-sub">장부에 아직 안 들어갔어요 · ${f.err||''} · 30초마다 자동으로 다시 보냅니다</span></span>
+    <button class="fb-btn" ${sendBusy?'disabled':''} onclick="retrySends()">${sendBusy?'보내는 중…':'다시 보내기'}</button>
+  </div>`;
+}
+
+// 이전 이름(loadWorkers)으로도 부를 수 있게 별칭 유지
+function loadWorkers(){ loadFromSheet(); }
+function resetReloadBtn(btn){ if(btn){ btn.disabled=false; btn.textContent='🔄 재고 새로고침'; } }
+function fillWorkerSelect(sel){
+  const opts=['<option value="">— 작업자 선택 —</option>']
+    .concat(WORKERS.map(w=>`<option value="${w}" ${w===currentWorker?'selected':''}>${w}</option>`));
+  sel.innerHTML=opts.join('');
+  sel.value=currentWorker||'';
+  sel.classList.toggle('unset', !sel.value);
+}
+function onWorkerChange(sel){
+  currentWorker=sel.value||'';
+  sel.classList.toggle('unset', !currentWorker);
+  render();   // 버튼 잠금/해제 + 안내 갱신
+}
+function workerOk(){ return !!currentWorker; }
+
+const $=id=>document.getElementById(id);
+const screen=$('screen'), footer=$('footer'), topBar=$('top');
+
+function prodName(code){ return PRODUCTS.find(p=>p.code===code).name; }
+function prodColor(code){ return PRODUCTS.find(p=>p.code===code).color; }
+function stockOf(code){ return LOTS.filter(l=>l.code===code).reduce((s,l)=>s+l.stock,0); }
+function badge(days){
+  if(days<40) return ['urgent','임박 D-'+days];
+  if(days<60) return ['warn','D-'+days];
+  return ['safe','D-'+days];
+}
+
+function render(){
+  // 단계 표시
+  $('st1').className='s on';
+  $('st2').className='s'+(view==='lots'||view==='qty'||view==='qsum'?' on':'');
+  $('st3').className='s'+(view==='qty'?' on':'');
+  topBar.className='top'+(view!=='products'?' has-back':'');
+  // [v3.10] 확인 화면이 떠 있으면 그것만 그린다.
+  if(ask){
+    topBar.className='top has-back';
+    renderAsk();
+    if(PENDING_SENDS.length) screen.insertAdjacentHTML('afterbegin', failBandHTML());
+    return;
+  }
+
+  if(view==='products') renderProducts();
+  else if(view==='lots') renderLots();
+  else if(view==='qty') renderQty();
+  else if(view==='quick') renderQuick();
+  else if(view==='qsum') renderQsum();
+  // [v3.9] 못 보낸 기록이 있으면 어느 화면이든 맨 위에 빨간 띠.
+  if(PENDING_SENDS.length) screen.insertAdjacentHTML('afterbegin', failBandHTML());
+  // [v3.10] [마치기] 안 눌렀어요 띠 — [확인] 누를 때까지 어느 화면이든 맨 위.
+  if(leaveWarn) screen.insertAdjacentHTML('afterbegin', leaveBandHTML());
+}
+
+function renderProducts(){
+  $('title').textContent='에너지바 출고';
+  $('sub').textContent='① 상품을 선택하세요';
+  let h=`<div class="reload-row">
+      <span class="hint" style="margin:0;">어떤 에너지바를 출고하나요?</span>
+      <button class="reload-btn" onclick="loadFromSheet({btn:this})">🔄 재고 새로고침</button>
+    </div>`;
+  h+=asofHTML();   // [v3.9] "HH:MM 기준"
+  // [v3] QUICK 출고 입구
+  // [v3.3] 입구 2개 — 주문 출고 / 수동 출고
+  // [v3.5] 설명을 '건수'가 아니라 '아직 안 나간 낱개 수량'으로 바꿨다.
+  //   종전 'N건'은 송장을 몇 장 읽었나였는데 현장은 '지금 나갈 N건'으로 읽었다.
+  // [v3.7] ★ 도장 실패는 첫 화면에 고정해서 보여준다. 토스트는 2초면 사라진다.
+  h+=soakFailHTML();
+  const pendKnown = !!(ORDERS && ORDERS.orders && CALC.items.length);
+  const pend = pendKnown ? pendingTotal() : -1;
+  // [v3.7] pending 경로면 '주문 n건'도 같이 보여준다.
+  const cnt = usePending() ? (PENDING.list||[]).length : 0;
+  const orderSub = (pend<0)
+    ? '주문을 불러오는 중…'
+    : (pend>0
+        ? (usePending()
+            ? '아직 안 나간 주문 <b>'+cnt+'건</b> · <b>'+pend+'개</b> — 자동으로 채워드립니다'
+            : '아직 안 나간 물량 <b>'+pend+'개</b> — 자동으로 채워드립니다')
+        : '✅ 지금 나갈 물량 없습니다');
+  h+=`<button class="quick-btn" onclick="goQuick('order')">
+      <span>⚡ 주문 출고
+        <div class="qb-sub">${orderSub}</div>
+      </span>
+      <span class="qb-arrow">›</span>
+    </button>`;
+  h+=`<button class="quick-btn" style="background:linear-gradient(135deg,#123a43,#1f6d7d);border-color:#2f7f8f;" onclick="goQuick('manual')">
+      <span>🧮 수동 출고
+        <div class="qb-sub" style="color:#bfe4ec">서비스·샘플·신규채널 주문 — 수량을 직접 넣습니다</div>
+      </span>
+      <span class="qb-arrow">›</span>
+    </button>`;
+  // [v3.9] 진짜 재고가 오기 전·못 받았을 때는 견본 숫자 대신 상자. 받아둔 게 있으면(LOTS 있음) 그 값 그대로.
+  if(STOCK_STATE!=='ok' && !LOTS.length){
+    h+= (STOCK_STATE==='fail')
+      ? `<div class="stockwait fail">⚠ 재고를 못 받았어요<br><span style="font-size:14px">인터넷을 확인하고 다시 받아 주세요</span><br>
+           <button class="reload-btn" onclick="loadFromSheet({btn:this})">🔄 다시 받기</button></div>`
+      : `<div class="stockwait">⏳ 재고를 불러오는 중…</div>`;
+  }
+  PRODUCTS.forEach(p=>{
+    if(STOCK_STATE!=='ok' && !LOTS.length) return;   // [v3.9] 숫자 없이 상품 줄만 뜨면 0으로 보여 헷갈린다 → 상자만
+    const st=stockOf(p.code);
+    h+=`<div class="prod" onclick="pickProduct('${p.code}')">
+      <div><div class="pname"><span class="dot" style="background:${p.color}"></span>${p.name}</div>
+      <div class="pcode">${p.code}</div></div>
+      <div class="pstock"><div class="n">${st}</div><div class="l">총 재고</div></div>
+    </div>`;
+  });
+  screen.innerHTML=h;
+  // 하단: 최근 출고 내역 (시트에서 받아온 일반주문 기록 · v3.4부터 10일치)
+  screen.innerHTML+=recentOutHTML();
+  screen.innerHTML+=manualListHTML();   // [v3.10] 최근 수동 도장 보기(있을 때만)
+  footer.innerHTML='';
+}
+
+// [v2] 최근 '일반주문' 출고 내역 HTML (시트 records 기준, 날짜별 묶음·최신순)
+function nameOf(code){ const p=PRODUCTS.find(x=>x.code===code); return p?p.name:code; }
+function fmtMD(ymd){
+  const m=(ymd||'').match(/^(\d{4})-(\d{2})-(\d{2})/); if(!m) return ymd||'';
+  const md=parseInt(m[2],10)+'/'+parseInt(m[3],10);
+  return (ymd===SHEET_TODAY)? md+' (오늘)' : md;
+}
+function recentOutHTML(){
+  // [v3.5] 라벨이 '5일'로 굳어 있었는데 실제로는 10일치를 보여주고 있었다 → 실제 창 일수로.
+  const dys = winDays();
+  let t='<div class="today"><h3>최근 출고 내역 ('+dys+'일)</h3>';
+  // [v3.6] 종전에는 출고유형이 '일반주문'인 것만 보여줬다. 그러면 서비스 출고를 하고도
+  //   목록에 안 보여서 '기록이 안 됐나?' 하게 된다. 실제로 창고에서 나간 것은 다 보여준다.
+  //   주문이 아닌 것은 줄에 [출고유형] 딱지를 붙여 구분한다.
+  const rows=RECENTS.filter(r=>r.qty>0);
+  if(rows.length===0){ t+='<div class="empty">최근 '+dys+'일 출고 없음</div>'; return t+'</div>'; }
+  const groups=[], idx={};
+  rows.forEach(r=>{
+    if(!(r.date in idx)){ idx[r.date]=groups.length; groups.push({date:r.date, items:[], sum:0, byCode:{}}); }
+    const g=groups[idx[r.date]]; g.items.push(r); g.sum+=r.qty;
+    g.byCode[r.code]=(g.byCode[r.code]||0)+r.qty;
+  });
+  groups.forEach(g=>{
+    t+=`<div class="thead">${fmtMD(g.date)}<span class="thead-sum">총 ${g.sum}개</span></div>`;
+    t+=`<div class="thead-break">${breakdownLineO(g.byCode)}</div>`;
+    g.items.forEach(o=>{
+      // [v3.6] 주문이 아닌 출고는 딱지를 붙인다. 주문 출고는 종전 그대로 딱지 없음.
+      const ty = (o.type && o.type!=='일반주문') ? o.type : '';
+      const tag = ty ? ` <span style="color:var(--warn);font-weight:800;">[${ty}]</span>` : '';
+      const mm = String(o.memo||'').trim();
+      // 메모가 딱지와 같은 말이면 두 번 적지 않는다 (줄이 길어져 두 줄로 넘어갔었다)
+      const memoTxt = (!mm || (ty && mm === '['+ty+']')) ? '' : ' · '+mm;
+      t+=`<div class="tcard"><div class="tl">${nameOf(o.code)} · ${o.lot}${tag}${memoTxt}</div><div class="tr">${o.qty}개</div></div>`;
+    });
+  });
+  t+='</div>';
+  return t;
+}
+// [v2] 그날 종류별 소계 한 줄 (제품 순서, 0개는 생략). 약칭 = 코드 끝 2글자
+function breakdownLineO(byCode){
+  return PRODUCTS.filter(p=>byCode[p.code]>0)
+    .map(p=>`<span class="bd"><span class="bd-c">${p.code.slice(-2)}</span> ${byCode[p.code]}개</span>`)
+    .join('');
+}
+
+// ===== [v3] QUICK 출고 화면들 =====
+function goQuick(mode){
+  quickMode = (mode==='manual') ? 'manual' : 'order';
+  if(quickMode==='manual'){ quickInputs={}; whyPick=''; whyEtc=''; }
+  showCalc=false; showExcl=false; showList=false;   // [v3.5][v3.7] 들어올 때마다 접힌 상태로 시작
+  pickIds={};   // [v3.8] 체크도 초기화
+  view='quick'; pushStep(); render();
+}
+// [v3.5] 첫 화면으로 되돌리기 — 나갈 물량이 없을 때의 출구.
+//   '출고 시작'을 누를 이유가 없는 화면에 그 버튼만 남겨두면 그것도 헷갈림이다.
+function goHomeReset(){
+  noteLeave_();   // [v3.10]
+  quick=null; quickInputs={}; quickMode='order'; whyPick=''; whyEtc='';
+  showCalc=false; showExcl=false; showList=false; pickIds={};   // [v3.8]
+  view='products'; curProduct=null; justOut={};
+  render();
+}
+// [v3.3] 기록 memo에 남길 사유 문자열. 주문 출고면 빈 값.
+function whyMemo(){
+  if(quickMode!=='manual' || !whyPick) return '';
+  const etc=(whyPick==='기타' && whyEtc.trim()) ? ' '+whyEtc.trim() : '';
+  return '['+whyPick+']'+etc;
+}
+/** [v3.6] ★ 출고기록 시트의 출고유형(F열)에 적을 값.
+ *  판정 근거를 메모 → 이 칸으로 옮기는 것이 이번 변경의 핵심이다(교훈 ㉚).
+ *    주문 출고               → 일반주문      (차감에 들어감)
+ *    수동 출고 · 수동채널주문  → 수동채널주문   (진짜 주문이지만 송장자동화에 안 잡힘 → 차감 제외)
+ *    수동 출고 · 그 외        → 주문외출고     (서비스·샘플·기타 → 차감 제외)
+ *  ★ 새 조건을 만들지 않았다. whyMemo()가 빈 값이 되는 바로 그 조건과 똑같이 갈라진다.
+ *    둘이 어긋나면 메모와 출고유형이 서로 다른 말을 하게 되므로, 한 곳에서만 갈라져야 한다. */
+function outType(){
+  if(quickMode!=='manual' || !whyPick) return '일반주문';
+  return WHY_OTYPE[whyPick] || '주문외출고';
+}
+function whyOk(){ return quickMode!=='manual' ? true : (!!whyPick && (whyPick!=='기타' || !!whyEtc.trim())); }
+function pickWhy(i){ whyPick=WHY_LIST[i]||''; render(); }
+function onWhyEtc(el){ whyEtc=el.value; const f=$('qsFooterBtn'); if(f) f.disabled=!whyOk(); }
+
+// ① 주문 수량 입력 화면 (구성표 상품명 목록 그대로)
+function renderQuick(){
+  $('title').textContent = quickMode==='manual' ? '🧮 수동 출고' : '⚡ 주문 출고';
+  $('sub').textContent = quickMode==='manual' ? '① 사유와 수량을 넣으세요' : '① 주문 수량을 입력하세요';
+  let h='';
+  if(!CALC.items.length){
+    h+=`<div class="short-note">상품 목록(구성표)을 아직 못 받아왔어요.<br>인터넷 확인 후 아래 버튼을 누르세요.</div>
+      <button class="reload-btn" onclick="loadFromSheet({btn:this})">🔄 재고 새로고침</button>`;
+    screen.innerHTML=h; footer.innerHTML=''; return;
+  }
+  // [v3.3] 수동 출고 = 사유 먼저 고르고, 수량은 직접 넣는다 (자동 채우기·차감 없음)
+  if(quickMode==='manual'){
+    h+=`<div class="why-box ${whyOk()?'':'need'}">
+      <div class="why-label">왜 나가나요? <span class="req">*</span></div>
+      <div class="why-chips">` +
+      WHY_LIST.map((w,i)=>`<button class="why-chip ${whyPick===w?'on':''}" onclick="pickWhy(${i})">${w}</button>`).join('') +
+      `</div>` +
+      (whyPick==='기타'
+        ? `<input class="why-etc" placeholder="사유를 적어주세요" value="${whyEtc}" oninput="onWhyEtc(this)">` : '') +
+      (whyOk()?'':`<div class="why-hint">⚠ 사유를 골라야 출고할 수 있어요</div>`) +
+      `</div>`;
+    // [v3.6] 수동채널주문은 '진짜 주문'이므로 서비스·샘플과 다른 안내를 준다.
+    h+= (whyPick==='수동채널주문')
+      ? '<div class="hint">신규 채널 주문이라 <b>송장자동화에 안 잡힙니다.</b> 수량을 <b style="color:var(--accent)">직접</b> 넣으세요.<br>출고유형 <b>수동채널주문</b>으로 기록됩니다.</div>'
+      : '<div class="hint">내보낼 수량을 <b style="color:var(--accent)">직접</b> 넣으세요. 주문분은 빼지 않습니다.</div>';
+  } else {
+    h+='<div class="hint">송장 보면서 <b style="color:var(--accent)">주문 들어온 상품만</b> 수량을 넣으세요. 안 온 상품은 비워두면 됩니다.</div>';
+  }
+  if(quickMode==='order'){
+  // [v3.4] 미출고 주문분 — 상태에 따라 4가지로 갈라 보여준다.
+  //   버튼이 그냥 사라지면 "고장인가?" 와 구분이 안 된다. 항상 무언가를 띄운다.
+  h += ordersBoxHTML();
+  }   /* [v3.3] quickMode==='order' 블록 끝 */
+  CALC.items.forEach((it,i)=>{
+    const v=quickInputs[it.name]||'';
+    h+=`<div class="qrow ${(parseInt(v)||0)>0?'has':''}" id="qrow${i}">
+      <div class="qname">${it.name}</div>
+      <input inputmode="numeric" value="${v}" placeholder="0" oninput="onQuickInput(${i},this)">
+    </div>`;
+  });
+  screen.innerHTML=h;
+  footer.innerHTML=`<button class="btn" onclick="goQsum()">필요수량 계산 →</button>`;
+}
+/* ═══════════ [v3.4] 미출고 주문분 — 상태별 표시 ═══════════ */
+
+/** 창 시작일('YYYY-MM-DD'). 스크립트가 안 알려주면 빈 값 → 차감은 오늘만(안전한 쪽). */
+function orderFrom(){ return (ORDERS && ORDERS.from) ? ORDERS.from : ''; }
+/** [v3.5] 창 일수. 스크립트가 안 알려주면 10일로 본다(v4.1+ 기본값). */
+function winDays(){ return (ORDERS && ORDERS.days) ? ORDERS.days : 10; }
+
+/** 주문 집계 상자 HTML. 어떤 경우에도 빈 화면을 내보내지 않는다. */
+function ordersBoxHTML(){
+  // ① 아직 못 받아옴 / 통신 실패
+  if(!ORDERS){
+    const failed = (ORDERS_STATE==='fail');
+    return `<div class="short-note">${failed
+        ? '⏳ 주문을 <b>불러오지 못했어요</b> — 인터넷을 확인하고 다시 눌러주세요.'
+        : '⏳ 주문을 <b>불러오는 중</b>이에요.'}</div>
+      <button class="reload-btn" style="width:100%;text-align:center;margin-bottom:12px;"
+        onclick="loadFromSheet({btn:this})">🔄 주문 다시 불러오기</button>`;
+  }
+  // ② 스크립트가 오류를 알려온 경우
+  if(ORDERS.error){
+    return `<div class="short-note">⚠️ 주문을 <b>못 읽었어요 — 확인 필요</b><br>
+      ${String(ORDERS.error).slice(0,120)}<br>
+      <b>대표님께 알려주세요.</b> 수량은 송장을 보고 직접 넣으셔도 됩니다.</div>
+      <button class="reload-btn" style="width:100%;text-align:center;margin-bottom:12px;"
+        onclick="loadFromSheet({btn:this})">🔄 주문 다시 불러오기</button>`;
+  }
+
+  // [v3.7] ★ pending 경로 — 뺄셈 없음. 도장 안 찍힌 주문만 본다.
+  if(usePending()) return pendingBoxHTML();
+
+  const has = ORDERS.orders && Object.keys(ORDERS.orders).length > 0;
+  let h='';
+
+  // ③ 발송 건은 있는데 에너지바가 없음 (약과만 나간 경우)
+  //   [v3.5] 결론 문장을 세 경우 모두 똑같이 맞췄다. 현장이 외울 문장은 하나면 된다.
+  if(!has && (ORDERS.rows||0) > 0){
+    h += `<div class="allclear">
+      <div class="ac-main">✅ 지금 나갈 물량 없습니다</div>
+      <div class="ac-sub">발송 ${ORDERS.rows}건 있었지만 에너지바 주문은 없습니다</div>
+    </div>`;
+  }
+  // ④ 발송 건 자체가 0
+  else if(!has){
+    h += `<div class="allclear">
+      <div class="ac-main">✅ 지금 나갈 물량 없습니다</div>
+      <div class="ac-sub">최근 ${winDays()}일 미출고 주문이 없습니다</div>
+    </div>`;
+  }
+  // 정상 — [v3.5] 버튼 숫자를 '건'이 아니라 '아직 안 나간 낱개 수량'으로.
+  //   0개면 버튼 자체를 없앤다. 누를 필요 없는 버튼은 그 자체로 헷갈림이다.
+  else {
+    const pend = pendingTotal();
+    if(pend>0){
+      h += `<button class="today-btn" onclick="loadOrderQty()">📥 아직 안 나간 물량 채우기 (${pend}개)</button>`;
+    } else {
+      h += `<div class="allclear">
+        <div class="ac-main">✅ 지금 나갈 물량 없습니다</div>
+        <div class="ac-sub">최근 ${winDays()}일 주문은 모두 출고 완료</div>
+      </div>`;
+      h += `<button class="foldbtn" onclick="toggleCalc()">${showCalc?'▲ 계산 과정 닫기':'▼ 계산 과정 보기'}</button>`;
+      if(showCalc) h += calcPanelHTML();
+    }
+  }
+
+  // 매핑 안 된 상품 경고 (있으면 상태와 무관하게 띄운다)
+  if(Array.isArray(ORDERS.unmapped) && ORDERS.unmapped.length){
+    h += `<div class="short-note">⚠ 매핑 안 된 상품 — 아래는 수량에 <b>반영 안 됨</b>:<br>· ${ORDERS.unmapped.join('<br>· ')}<br><b>마스터 시트의 QUICK_매핑 탭에 한 줄 추가하면 다음부터 자동 반영됩니다.</b></div>`;
+  }
+  // 로그를 다 못 훑은 경우 경고
+  if(ORDERS.truncated){
+    h += `<div class="short-note">⚠ 주문 기록이 많아 <b>일부를 못 읽었을 수 있어요.</b> 대표님께 알려주세요.</div>`;
+  }
+  // [v3.5] ★ 제외 물량 — 앱이 '주문이 아니다'라고 판단해 빼놓은 것을 말하게 한다.
+  //   종전의 'ℹ 이미 출고된 N개' 안내는 뺐다. 할 일보다 큰 숫자를 현장 화면에 두지 않는다.
+  h += excludedHTML();
+  return h;
+}
+
+/* ═══════════ [v3.7] 주문 단위 소화(도장) ═══════════ */
+
+/** [v3.7] pending 경로를 쓸 수 있는가. 스크립트 v4.3+ 이고 주문 출고 모드일 때만. */
+function usePending(){
+  return !!(PENDING && !PENDING.error && Array.isArray(PENDING.list) && quickMode!=='manual');
+}
+/** [v3.7] pending.orders(구성표상품명별) × 구성표 → 5종 낱개 필요수량. 뺄셈 없음. */
+function pendingNeedsByCode(){
+  const needs={}; PRODUCTS.forEach(p=>needs[p.code]=0);
+  if(!PENDING || !PENDING.orders) return needs;
+  CALC.items.forEach(it=>{
+    const n=Number(PENDING.orders[it.name])||0;
+    if(n<=0) return;
+    PRODUCTS.forEach(p=>{ needs[p.code]+= n*(Number(it.mix[p.code])||0); });
+  });
+  return needs;
+}
+/** [v3.7] 주문 집계 상자 — pending 경로. */
+function pendingBoxHTML(){
+  const list=PENDING.list||[];
+  const need=pendingNeedsByCode();
+  const tot=PRODUCTS.reduce((s,p)=>s+(need[p.code]||0),0);
+  let h='';
+  // [v3.8] 체크한 주문이 있으면 그 주문들만 채운다.
+  const picked=pickedList();
+  if(!list.length){
+    h+=`<div class="allclear">
+      <div class="ac-main">✅ 지금 나갈 물량 없습니다</div>
+      <div class="ac-sub">아직 안 나간 주문이 없습니다 (도장 기준 · 최근 ${PENDING.days||30}일)</div>
+    </div>`;
+  }else if(picked.length){
+    const pn=needsByCodeFromOrders(ordersFromList(picked));
+    const pt=PRODUCTS.reduce((s,p)=>s+(pn[p.code]||0),0);
+    h+=`<button class="today-btn" style="border-color:var(--accent-d);color:var(--accent);" onclick="loadOrderQty()">📥 체크한 주문 ${picked.length}건만 채우기 (${pt}개)</button>`;
+    h+=`<div class="hint" style="margin-top:-4px;">전체를 채우려면 아래 목록에서 체크를 풀거나 <b>체크 모두 해제</b>를 누르세요.</div>`;
+  }else if(tot>0){
+    h+=`<button class="today-btn" onclick="loadOrderQty()">📥 아직 안 나간 물량 채우기 (${tot}개 · 주문 ${list.length}건)</button>`;
+  }else{
+    // 주문은 있는데 에너지바 수량이 0 — 미매핑뿐인 주문. 확인 필요.
+    h+=`<div class="short-note">⚠ 아직 안 나간 주문 <b>${list.length}건</b>이 있는데 에너지바 수량이 <b>0</b>입니다.<br>아래 미매핑 상품을 확인하세요. 대표님께 알려주세요.</div>`;
+  }
+  if(Array.isArray(PENDING.unmapped) && PENDING.unmapped.length){
+    h+=`<div class="short-note">⚠ 매핑 안 된 상품 — 아래는 수량에 <b>반영 안 됨</b>:<br>· ${PENDING.unmapped.join('<br>· ')}<br><b>마스터 시트의 QUICK_매핑 탭에 한 줄 추가하면 다음부터 자동 반영됩니다.</b></div>`;
+  }
+  if(PENDING.truncated){
+    h+=`<div class="short-note">⚠ 주문 기록이 많아 <b>일부를 못 읽었을 수 있어요.</b> 대표님께 알려주세요.</div>`;
+  }
+  if(list.length){
+    h+=`<button class="foldbtn" onclick="toggleList()">${showList?'▲ 포함된 주문 닫기':'▼ 포함된 주문 보기 ('+list.length+'건)'}</button>`;
+    if(showList) h+=pendingListHTML();
+  }
+  return h;
+}
+function toggleList(){ showList=!showList; render(); }
+/** [v3.7] 포함된 주문 목록 — 대표 검증용. 수취인·채널·날짜·품목. */
+function pendingListHTML(){
+  const list=PENDING.list||[];
+  const cell=useCell();   // [v3.8] 칸 단위 도장 가능(스크립트 v4.4+)일 때만 체크칸
+  const nPick=pickedList().length;
+  let h='';
+  if(cell && nPick){
+    h+=`<button class="foldbtn" style="margin-bottom:8px;" onclick="clearPicks()">☐ 체크 모두 해제 (${nPick}건)</button>`;
+  }
+  h+='<div class="sum-card">';
+  list.forEach(e=>{
+    // [v3.8] 부분 남은 주문은 '×6 (10 중)'
+    const items=Object.keys(e.items||{}).map(n=>{
+      const o=(e.orig && e.orig[n]!=null) ? Number(e.orig[n]) : null;
+      return n+' ×'+e.items[n]+((o!=null && o!==Number(e.items[n]))?' <span style="color:var(--warn)">('+o+' 중)</span>':'');
+    });
+    const um=(e.um||[]).map(n=>'⚠ '+n+' (미매핑)');
+    const chk = cell
+      ? `<label style="display:flex;align-items:center;gap:8px;flex:none;"><input type="checkbox" style="width:26px;height:26px;" ${pickIds[e.id]?'checked':''} onchange="togglePick('${(e.id||'').replace(/'/g,'')}')"></label>`
+      : '';
+    // 한 주문 = 한 칸. 위 줄 = 날짜·수취인·채널·키, 아래 줄 = 품목(길어도 줄바꿈이 어색하지 않게 세로 배치).
+    h+=`<div class="sum-row" style="display:flex;align-items:flex-start;gap:10px;${pickIds[e.id]?'background:#12432a;margin:0 -16px;padding-left:16px;padding-right:16px;':''}">
+      ${chk}
+      <div style="flex:1;min-width:0;">
+      <div class="sname" style="font-size:15px;">${fmtMD(e.date)} · ${e.name||'(수취인 없음)'} <span class="sstock" style="display:inline;">· ${e.ch||''} · ${e.key||''}</span></div>
+      <div class="sstock" style="text-align:left;margin-top:4px;">${items.concat(um).join('<br>')||'(품목 없음)'}</div>
+      </div>
+    </div>`;
+  });
+  h+='</div>';
+  // [v3.10] 수동 도장 — 체크가 있을 때만 · 스크립트 v4.6 이상일 때만.
+  if(cell && nPick && MANUAL_OK){
+    h+=`<button class="foldbtn" style="margin:0 0 12px;border-color:var(--warn);color:var(--warn);" onclick="askManualSoak()">체크한 ${nPick}건 · 이미 나갔어요 (수동 도장)</button>`;
+  }
+  if(cell){
+    h+=`<div class="hint" style="margin-top:0;">체크하면 <b>그 주문만</b> 채웁니다(여러 건 가능). 수량 칸을 줄이면 <b>줄인 만큼만</b> 도장이 찍히고 나머지는 다음에 다시 뜹니다.<br>'QUICK 마치기'까지 끝내야 도장이 찍힙니다 — <b>끝까지 마쳐주세요.</b></div>`;
+  }else{
+    h+=`<div class="hint" style="margin-top:0;">'QUICK 마치기'를 누르면 위 주문 전부에 <b>나갔음</b> 도장이 찍힙니다.<br>중간에 나가면 도장이 안 찍히니 <b>끝까지 마쳐주세요.</b></div>`;
+  }
+  return h;
+}
+/* ═══════════ [v3.8] 부분 출고 — 칸 단위 도장 · 이 주문만 ═══════════ */
+
+/** [v3.8] 칸 단위 도장을 쓸 수 있는가 = 스크립트 v4.4+ (pending.cell) 이고 pending 경로일 때. */
+function useCell(){ return !!(usePending() && PENDING.cell===true); }
+/** [v3.8] 체크한 주문 목록(pending 순서 = 오래된 것부터). 스크립트 구판이면 항상 빈 배열. */
+function pickedList(){
+  if(!useCell()) return [];
+  return (PENDING.list||[]).filter(e=>pickIds[e.id]);
+}
+function togglePick(id){ if(pickIds[id]) delete pickIds[id]; else pickIds[id]=true; render(); }
+function clearPicks(){ pickIds={}; render(); }
+/** [v3.8] 주문 목록 → 구성표상품명별 합계 { 상품명: 수량 } */
+function ordersFromList(list){
+  const o={};
+  (list||[]).forEach(e=>{ Object.keys(e.items||{}).forEach(n=>{ o[n]=(o[n]||0)+(Number(e.items[n])||0); }); });
+  return o;
+}
+/** [v3.8] 상품명별 합계 × 구성표 → 5종 낱개 필요수량 */
+function needsByCodeFromOrders(orders){
+  const needs={}; PRODUCTS.forEach(p=>needs[p.code]=0);
+  CALC.items.forEach(it=>{
+    const n=Number((orders||{})[it.name])||0;
+    if(n<=0) return;
+    PRODUCTS.forEach(p=>{ needs[p.code]+= n*(Number(it.mix[p.code])||0); });
+  });
+  return needs;
+}
+/** [v3.8] 회차 번호 — 마치기 때 만든다. 같은 회차 재전송은 서버가 건너뛴다. */
+function makeRun(worker){
+  const d=new Date(), z=n=>String(n).padStart(2,'0');
+  return 'soak-'+d.getFullYear()+z(d.getMonth()+1)+z(d.getDate())+'-'+z(d.getHours())+z(d.getMinutes())+z(d.getSeconds())+'-'+(worker||'');
+}
+/** [v3.8] ★ 도장 줄 만들기.
+ *  list = 이번 회차 대상 주문(남은 수량 · 오래된 것부터) · inputs = [채우기] 칸의 상품별 입력값.
+ *  상품별로 입력값을 오래된 주문부터 채워 넣는다. 주문보다 많이 넣은 만큼은 over 로 돌려준다(도장 없음).
+ *  미매핑만 있는 주문(품목 없음)은 전체 도장 줄 1개. */
+function buildSoakRows(list, inputs, run){
+  const rows=[]; const over={};
+  const names={};
+  (list||[]).forEach(e=>Object.keys(e.items||{}).forEach(n=>{ names[n]=1; }));
+  Object.keys(inputs||{}).forEach(n=>{ if((parseInt(inputs[n])||0)>0) names[n]=1; });
+  Object.keys(names).forEach(nm=>{
+    let left=parseInt((inputs||{})[nm])||0;
+    if(left<=0) return;
+    for(const e of (list||[])){
+      if(left<=0) break;
+      const r=Number((e.items||{})[nm])||0;
+      if(r<=0) continue;
+      const q=Math.min(r,left);
+      rows.push({ key:e.key, ch:e.ch, name:e.name, item:nm, qty:q, run:run });
+      left-=q;
+    }
+    if(left>0) over[nm]=left;
+  });
+  (list||[]).forEach(e=>{ if(!Object.keys(e.items||{}).length) rows.push({ key:e.key, ch:e.ch, name:e.name, run:run }); });
+  return { rows:rows, over:over };
+}
+/** [v3.7] 도장 실패 띠 — 첫 화면 고정. */
+function soakFailHTML(){
+  if(!soakFail) return '';
+  return `<div class="exrow" style="background:var(--urgent-bg);color:var(--urgent);">
+    <span>🚨 도장 실패 — 주문 <b>${soakFail.n}건</b>이 아직 '나갔음'으로 표시되지 않았습니다.<br>그대로 두면 다음에 <b>또 뜹니다.</b></span>
+    <button class="ex-btn" style="color:var(--urgent);border-color:var(--urgent);" ${soakBusy?'disabled':''} onclick="retrySoak()">${soakBusy?'찍는 중…':'다시 찍기'}</button>
+  </div>`;
+}
+/** [v3.8] 도장 줄 목록에서 주문 수(중복 제거) */
+function soakOrderCount(keys){
+  const seen={}; (keys||[]).forEach(k=>{ seen[(k.ch||'')+'|'+(k.key||'')]=1; }); return Object.keys(seen).length;
+}
+/** [v3.7] ★ 도장 찍기 — QUICK 마치기 때 호출. keys=[{key,ch,name}] · [v3.8] keys=[{key,ch,name,item?,qty?,run?}] */
+function soakOrders(keys, manager){
+  if(!keys || !keys.length) return;
+  soakBusy=true; render();
+  fetch(SHEET_URL,{ method:'POST', body:JSON.stringify({ type:'soak', manager:manager||'', keys:keys }) })
+  .then(r=>r.text())
+  .then(txt=>{
+    let ok=false, added=0, skipped=0;
+    try{ const j=JSON.parse(txt); ok=j.ok===true; added=j.added||0; skipped=j.skipped||0; }catch(e){}
+    soakBusy=false;
+    if(ok){
+      soakFail=null;
+      const nOrd=soakOrderCount(keys);   // [v3.8] 줄 수가 아니라 주문 수
+      showToast(`✓ 주문 ${nOrd}건 <b>나갔음</b>으로 표시${skipped?'<br><span style="font-size:14px">(이미 찍힌 '+skipped+'줄 제외)</span>':''}`);
+      loadFromSheet();   // pending 다시 받아 첫 화면을 '없습니다'로
+    }else{
+      soakFail={ keys:keys, n:soakOrderCount(keys), manager:manager||'' };
+      showToast('🚨 도장 실패 — 첫 화면의<br>[다시 찍기]를 눌러주세요');
+      render();
+    }
+  })
+  .catch(err=>{
+    soakBusy=false;
+    soakFail={ keys:keys, n:soakOrderCount(keys), manager:manager||'' };
+    showToast('🚨 도장 전송 오류 — 인터넷 확인 후<br>첫 화면 [다시 찍기]');
+    render();
+  });
+}
+function retrySoak(){ if(!soakFail || soakBusy) return; soakOrders(soakFail.keys, soakFail.manager||currentWorker); }
+
+/* ═══════════ [v3.5] 계산 과정 · 제외 물량 ═══════════ */
+
+// 접기/펴기
+function toggleCalc(){ showCalc=!showCalc; render(); }
+function toggleExcl(){ showExcl=!showExcl; render(); }
+
+/** [v3.5] 주문 집계(상품명별) × 구성표 → 5종 낱개 필요수량.
+ *  사람이 수량을 손으로 넣기 전에도 "아직 안 나간 물량이 몇 개인지" 미리 알기 위해 쓴다.
+ *  ★ 서버에 다시 묻지 않는다. 이미 받아둔 값으로 앱 안에서만 더하고 빼므로 느려지지 않는다. */
+function orderNeedsByCode(){
+  const needs={}; PRODUCTS.forEach(p=>needs[p.code]=0);
+  if(!ORDERS || !ORDERS.orders) return needs;
+  CALC.items.forEach(it=>{
+    const n=Number(ORDERS.orders[it.name])||0;
+    if(n<=0) return;
+    PRODUCTS.forEach(p=>{ needs[p.code]+= n*(Number(it.mix[p.code])||0); });
+  });
+  return needs;
+}
+/** [v3.5] 아직 안 나간 물량 합계(낱개) = 주문 − 창 안 기출고. 음수는 0으로 본다. */
+function pendingTotal(){
+  // [v3.7] pending 경로 = 도장 안 찍힌 주문의 합계 그대로. 뺄셈 없음.
+  if(usePending()){ const n=pendingNeedsByCode(); return PRODUCTS.reduce((s,p)=>s+(n[p.code]||0),0); }
+  const need=orderNeedsByCode(), out=windowOutByCode();
+  return PRODUCTS.reduce((s,p)=>s+Math.max(0,(need[p.code]||0)-(out[p.code]||0)),0);
+}
+/** [v3.5] 계산 과정 패널 — 대표 검증용. 접혀 있다가 눌렀을 때만 나온다. */
+function calcPanelHTML(){
+  const need=orderNeedsByCode(), out=windowOutByCode();
+  let h='<div class="sum-card">';
+  PRODUCTS.forEach(p=>{
+    const nq=need[p.code]||0, oq=out[p.code]||0;
+    h+=`<div class="sum-row">
+      <div class="sname" style="font-size:16px;"><span class="dot" style="background:${p.color}"></span>${p.name}</div>
+      <div><div class="sneed" style="font-size:19px;">${Math.max(0,nq-oq)}개</div>
+      <div class="sstock">주문 ${nq}개 − 이미 나감 ${oq}개</div></div>
+    </div>`;
+  });
+  h+='</div>';
+  h+=`<div class="hint" style="margin-top:0;">최근 ${winDays()}일 기준 · 숫자 단위는 모두 <b>낱개</b>입니다.</div>`;
+  h+=`<button class="foldbtn" onclick="loadOrderQty()">↩ 그래도 주문 전량 불러오기 (검증용)</button>`;
+  return h;
+}
+
+/** [v3.5] ★ 앱이 "주문이 아니다"라고 판단해 차감에서 빼놓은 물량.
+ *  8/18 사고(169개)의 진짜 위험은 그것이 화면 어디에도 안 보였다는 점이었다.
+ *  [v3.6] 판정 근거는 출고유형 하나뿐이다. 여기 걸리는 것:
+ *    · 주문외출고   — 서비스·샘플·기타 (주문이 아님)
+ *    · 수동채널주문 — 진짜 주문이지만 송장자동화에 안 잡히는 채널 → 여기 있는 것이 정상
+ *    · 로켓그로스   — 쿠팡 창고 입고. 주문 로그에 안 잡히므로 종전부터 제외
+ *    · 기타 등 시트에서 손으로 고른 값                                  */
+function excludedInWindow(){
+  const out={total:0, rows:[]};
+  if(!SHEET_TODAY) return out;
+  const from = orderFrom() || SHEET_TODAY;
+  RECENTS.forEach(r=>{
+    if(!r || !r.date || r.date < from || r.date > SHEET_TODAY) return;
+    const q=Number(r.qty)||0;
+    if(q<=0) return;
+    if(!PRODUCTS.some(p=>p.code===r.code)) return;
+    // [v3.6] 메모는 보지 않는다. 출고유형이 '일반주문'이면 정상적으로 차감된 것 → 제외 아님.
+    if(r.type==='일반주문') return;
+    const ty = r.type || '(출고유형 없음)';
+    const mm = String(r.memo||'').trim();
+    out.total += q;
+    out.rows.push({
+      date:r.date, code:r.code, lot:r.lot||'', qty:q,
+      // 메모가 출고유형과 같은 말이면 두 번 적지 않는다 (예: 수동채널주문 · [수동채널주문])
+      why: (!mm || mm === '['+ty+']') ? ty : (ty + ' · ' + mm)
+    });
+  });
+  out.rows.sort((a,b)=> a.date<b.date ? 1 : (a.date>b.date ? -1 : 0));
+  return out;
+}
+/** [v3.5] 제외 물량 한 줄 + [확인하기] 상세 */
+function excludedHTML(){
+  const ex=excludedInWindow();
+  if(ex.total<=0) return '';
+  let h=`<div class="exrow">
+    <span>⚠ 주문 계산에서 뺀 물량 <b>${ex.total}개</b></span>
+    <button class="ex-btn" onclick="toggleExcl()">${showExcl?'닫기':'확인하기'}</button>
+  </div>`;
+  if(showExcl){
+    h+='<div class="sum-card">';
+    ex.rows.forEach(r=>{
+      h+=`<div class="sum-row">
+        <div class="sname" style="font-size:15px;">${fmtMD(r.date)} · ${nameOf(r.code)}${r.lot?' · '+r.lot:''}</div>
+        <div><div class="sneed" style="font-size:18px;">${r.qty}개</div>
+        <div class="sstock">${r.why||'(사유 없음)'}</div></div>
+      </div>`;
+    });
+    h+='</div>';
+    h+=`<div class="hint" style="margin-top:0;">
+      <b>주문외출고</b>(서비스·샘플·기타) · <b>수동채널주문</b> · <b>로켓그로스</b>는 여기 있는 것이 <b>정상</b>입니다.<br>
+      송장자동화에 잡히는 <b>정규 채널 주문</b>이 여기 섞여 있으면 그만큼 중복 출고가 납니다 —
+      출고기록 시트의 <b>출고유형</b>을 확인하세요.</div>`;
+  }
+  return h;
+}
+
+// [v3.4] 미출고 주문분을 수량 입력에 채워넣기 (기존 입력은 지우고 새로 채움)
+function loadOrderQty(){
+  // [v3.7] pending 경로면 도장 안 찍힌 주문의 합계를 넣는다(뺄셈 없음).
+  // [v3.8] 체크한 주문이 있으면 그 주문들의 남은 수량만 넣는다.
+  const picked = pickedList();
+  const SRC = picked.length ? { orders: ordersFromList(picked), unmapped: (PENDING.unmapped||[]).slice() }
+            : (usePending() ? PENDING : ORDERS);
+  if(!SRC || !SRC.orders) return;
+  quickInputs={};
+  let matched=0;
+  const missing=[];
+  Object.keys(SRC.orders).forEach(name=>{
+    const q=SRC.orders[name];
+    if(q>0 && CALC.items.some(it=>it.name===name)){ quickInputs[name]=String(q); matched++; }
+    else if(q>0) missing.push(name);
+  });
+  if(!Array.isArray(SRC.unmapped)) SRC.unmapped=[];
+  missing.forEach(n=>{
+    const tag=n+' (구성표에 없는 이름)';
+    if(SRC.unmapped.indexOf(tag)===-1) SRC.unmapped.push(tag);
+  });
+  render();
+  showToast(matched
+    ? (picked.length ? `📥 체크한 주문 ${picked.length}건 · ${matched}종 채웠어요<br>수량 확인 후 계산하세요` : `📥 ${matched}종 자동으로 채웠어요<br>수량 확인 후 계산하세요`)
+    : '⚠ 채울 에너지바 주문이 없어요');
+}
+// 이전 이름으로도 부를 수 있게 별칭 유지
+function loadTodayOrders(){ loadOrderQty(); }
+function onQuickInput(i,el){
+  const v=el.value.replace(/[^0-9]/g,'');
+  if(el.value!==v) el.value=v;
+  const it=CALC.items[i]; if(!it) return;
+  quickInputs[it.name]=v;
+  const row=$('qrow'+i); if(row) row.classList.toggle('has', (parseInt(v)||0)>0);
+}
+// 입력값 × 구성표 → 5종 필요수량 합산
+function computeNeeds(){
+  const needs={};
+  PRODUCTS.forEach(p=>needs[p.code]=0);
+  CALC.items.forEach(it=>{
+    const n=parseInt(quickInputs[it.name])||0;
+    if(n<=0) return;
+    PRODUCTS.forEach(p=>{ needs[p.code]+= n * (Number(it.mix[p.code])||0); });
+  });
+  return needs;
+}
+// [v3.2→v3.4] 창 안(최근 N일)에 이미 기록된 '일반주문' 출고 — 상품코드별 합계.
+//   출처 = 시트에서 받아온 records(RECENTS). QUICK 출고도 '일반주문'으로 기록되므로 함께 잡힌다.
+//   ★ 주문 창과 반드시 같은 창을 써야 한다.
+//     주문은 10일치인데 차감이 오늘치뿐이면, 어제 이미 내보낸 물량을 또 내보내게 된다.
+//   창 시작일을 모르면(구버전 스크립트) 오늘만 뺀다 — 적게 빼는 쪽이 안전하다.
+function windowOutByCode(){
+  const m={}; PRODUCTS.forEach(p=>m[p.code]=0);
+  if(!SHEET_TODAY) return m;
+  const from = orderFrom() || SHEET_TODAY;
+  RECENTS.forEach(r=>{
+    if(!r || r.type!=='일반주문') return;
+    if(!r.date || r.date < from || r.date > SHEET_TODAY) return;
+    // [v3.6] ★ 메모 대괄호 규칙을 여기서 없앴다. 판정은 위의 출고유형(r.type) 하나뿐이다.
+    //   v3.3~v3.5는 '메모 첫 글자가 [ 이면 주문 아님'으로 판정했고, 그 규칙이
+    //   8/18 '[기타] 일반주문' 169개를 통째로 걸러냈다(미출고 79개 불일치의 정체 · 교훈 ㉚).
+    //   사람이 자유롭게 적는 칸을 기계 판정 근거로 쓴 것이 원인이었다.
+    //   이제 메모는 순수 메모다 — 현장이 무엇을 적든 차감은 흔들리지 않는다.
+    //   차감에서 빠지는 것은 출고유형이 '일반주문'이 아닌 것뿐이다:
+    //     주문외출고(서비스·샘플·기타) · 수동채널주문 · 로켓그로스 · 기타 …
+    const q=Number(r.qty)||0;
+    if(q>0 && m[r.code]!=null) m[r.code]+=q;
+  });
+  return m;
+}
+// 이전 이름 별칭 유지
+function todayOutByCode(){ return windowOutByCode(); }
+// [v3.2] 주문 필요수량(raw) − 창 안 기출고(out) = 남은 필요수량(net)
+function computeNeedsNet(){
+  const raw=computeNeeds();
+  // [v3.3] 수동 출고는 '주문 − 기출고'라는 개념 자체가 없다 → 차감하지 않는다.
+  // [v3.7] pending 경로도 차감하지 않는다 — 도장으로 이미 '안 나간 주문'만 골라져 있다.
+  const out=(quickDeduct && quickMode!=='manual' && !usePending()) ? windowOutByCode() : {};
+  const net={};
+  PRODUCTS.forEach(p=>{ net[p.code]=Math.max(0,(raw[p.code]||0)-(out[p.code]||0)); });
+  return {raw:raw, out:out, net:net};
+}
+function toggleDeduct(){ quickDeduct=!quickDeduct; render(); }
+
+function goQsum(){
+  const needs=computeNeeds();
+  const total=PRODUCTS.reduce((s,p)=>s+needs[p.code],0);
+  if(total<=0){ showToast('⚠ 수량을 1개 이상<br>입력하세요'); return; }
+  view='qsum'; pushStep(); render();
+}
+// ② 5종 필요수량 + 재고 사전점검 화면
+// ② 뺄 물량 확인 화면
+//   [v3.5] ★ 현장용 다이어트. 화면에서 제일 큰 숫자 = 지금 할 일. 계산 과정은 접어둔다.
+function renderQsum(){
+  $('title').textContent = quickMode==='manual' ? '🧮 수동 출고' : '⚡ 주문 출고';
+  $('sub').textContent = quick ? '진행 상황 — 남은 물량' : '② 뺄 물량 확인';
+  // [v3.2] QUICK 진행 중이면 이미 차감된 remaining을 그대로 쓴다(두 번 빼지 않음).
+  const nd = quick ? null : computeNeedsNet();
+  const needs = quick ? quick.remaining : nd.net;
+  const outTot = quick ? 0 : PRODUCTS.reduce((s2,p)=>s2+(nd.out[p.code]||0),0);
+  const netTot = PRODUCTS.reduce((s2,p)=>s2+(needs[p.code]||0),0);
+  const isOrder = (!quick && quickMode!=='manual');   // 주문 출고 · 아직 시작 전
+  const shorts=[];
+  let h='';
+
+  // [v3.3] 수동 출고 — 사유를 다시 보여준다(기록에 그대로 남는 값)
+  if(!quick && quickMode==='manual'){
+    h+=`<div class="quick-banner done">
+      <div class="qb-step">🧮 수동 출고 — 주문분 차감 없음</div>
+      <div class="qb-main">사유 <b>${whyMemo()||'(미선택)'}</b> · 출고유형 <b>${outType()}</b> 로 기록됩니다</div>
+    </div>`;
+  }
+
+  // [v3.5] ★ 맨 위 = 할 일 하나.
+  //   종전에는 '이미 449개 나갔어요'가 제일 큰 숫자로 박혔는데 정작 뺄 건 0개였다.
+  //   할 일보다 큰 숫자를 위에 두지 않는다.
+  if(isOrder){
+    if(netTot<=0){
+      h+=`<div class="allclear">
+        <div class="ac-main">✅ 지금 나갈 물량 없습니다</div>
+        <div class="ac-sub">최근 ${winDays()}일 주문은 모두 출고 완료</div>
+      </div>`;
+    }else{
+      h+=`<div class="worktitle">지금 뺄 물량</div>`;
+    }
+    if(!quickDeduct && !usePending()){
+      h+=`<div class="short-note">⚠ 차감 꺼짐 — 기출고를 빼지 않은 <b>주문 전량</b>입니다. 중복 출고 주의.</div>`;
+    }
+    // [v3.8] 체크한 주문만 채운 상태
+    if(useCell() && pickedList().length){
+      h+=`<div class="quick-banner"><div class="qb-step">☑ 이 주문만</div><div class="qb-main">체크한 주문 <b>${pickedList().length}건</b> 물량입니다</div></div>`;
+    }
+  }else if(quick && netTot<=0){
+    h+=`<div class="allclear">
+      <div class="ac-main">✅ 남은 물량 없습니다</div>
+      <div class="ac-sub">아래 버튼으로 마치세요</div>
+    </div>`;
+  }
+
+  // 상품 줄 — [v3.5] 뺄 게 있는 종류만. 0개짜리 줄은 읽을 이유가 없다.
+  const shown = PRODUCTS.filter(p=>(needs[p.code]||0)>0);
+  if(shown.length){
+    h+='<div class="sum-card">';
+    shown.forEach(p=>{
+      const need=needs[p.code]||0, st=stockOf(p.code);
+      const short=need>st;
+      if(short) shorts.push(p.name+' '+(need-st)+'개 부족');
+      h+=`<div class="sum-row ${short?'short':''}">
+        <div class="sname"><span class="dot" style="background:${p.color}"></span>${p.name}</div>
+        <div><div class="sneed">${need}개</div><div class="sstock">재고 ${st}개${short?' · ⚠ 부족':''}</div></div>
+      </div>`;
+    });
+    h+='</div>';
+  }
+
+  // [v3.5] 앱이 '주문이 아니다'라고 빼놓은 물량을 여기서도 말한다.
+  //   ★ 할 일(위)보다 아래에 둔다. 경고가 지시를 밀어내면 안 된다.
+  //   [v3.7] pending 경로에서는 뺄셈이 없으므로 제외 물량·계산 과정 대신 '포함된 주문'을 보여준다.
+  if(isOrder && usePending()){
+    const cnt=(PENDING.list||[]).length;
+    if(cnt){
+      h+=`<button class="foldbtn" onclick="toggleList()">${showList?'▲ 포함된 주문 닫기':'▼ 포함된 주문 보기 ('+cnt+'건)'}</button>`;
+      if(showList) h+=pendingListHTML();
+    }
+  }
+  if(isOrder && !usePending()) h+=excludedHTML();
+
+  // [v3.5] 계산 과정 — 접힘. 대표의 검증 도구이지 현장 도구가 아니다(교훈 ㉛).
+  //   [기출고 차감 끄기]도 여기 안으로 옮겼다. 같은 이유다.
+  if(isOrder && !usePending()){
+    h+=`<button class="foldbtn" onclick="toggleCalc()">${showCalc?'▲ 계산 과정 닫기':'▼ 계산 과정 보기'}</button>`;
+    if(showCalc){
+      h+='<div class="sum-card">';
+      PRODUCTS.forEach(p=>{
+        const rq=nd.raw[p.code]||0, oq=nd.out[p.code]||0;
+        h+=`<div class="sum-row">
+          <div class="sname" style="font-size:16px;"><span class="dot" style="background:${p.color}"></span>${p.name}</div>
+          <div><div class="sneed" style="font-size:19px;">${Math.max(0,rq-oq)}개</div>
+          <div class="sstock">주문 ${rq}개 − 이미 나감 ${oq}개</div></div>
+        </div>`;
+      });
+      h+='</div>';
+      h+=`<div class="hint" style="margin-top:0;">최근 ${winDays()}일 안에 이미 나간 <b>${outTot}개</b>를 뺀 결과입니다.<br>숫자 단위는 모두 <b>낱개</b>입니다.</div>`;
+      h+=`<button class="foldbtn" onclick="toggleDeduct()">${quickDeduct?'↩ 기출고 차감 끄기 (주문 전량 보기)':'✓ 기출고 차감 켜기 (권장)'}</button>`;
+    }
+  }
+
+  if(shorts.length) h+=`<div class="short-note">⚠ ${shorts.join(' · ')}<br>부족한 종류는 있는 만큼만 출고하고, 나머지는 생산 후 마저 출고하세요.</div>`;
+  if(netTot>0) h+=`<div class="hint">${quick?'아래 버튼으로 이어서 출고하세요.':'아래 버튼을 누르면 위 종류를 순서대로, LOT 추천에 따라 출고합니다.'}</div>`;
+  screen.innerHTML=h;
+  if(quick){
+    footer.innerHTML=`<button class="btn" onclick="quickResume()">계속 출고하기 →</button>`;
+  }else if(isOrder && netTot<=0){
+    // [v3.5] 나갈 게 없으면 '출고 시작'을 누를 이유가 없다. 나가는 문을 준다.
+    footer.innerHTML=`<button class="btn ghost" onclick="goHomeReset()">첫 화면으로</button>`;
+  }else{
+    footer.innerHTML=`<button class="btn" id="qsFooterBtn" ${whyOk()?'':'disabled'} onclick="startQuick()">출고 시작 →</button>`;
+  }
+}
+function startQuick(){
+  if(!whyOk()){ showToast('⚠ 사유를 먼저 고르세요'); return; }
+  const nd=computeNeedsNet();          // [v3.2] 오늘 기출고를 뺀 '남은 필요수량'으로 시작
+  const need=nd.net;
+  const order=PRODUCTS.map(p=>p.code).filter(c=>need[c]>0);
+  if(!order.length){
+    const rawTot=PRODUCTS.reduce((s2,p)=>s2+(nd.raw[p.code]||0),0);
+    showToast(rawTot>0
+      ? '✓ 주문분은 이미 다 나갔어요<br><span style="font-size:15px">서비스·샘플이면 첫 화면의<br>🧮 수동 출고를 쓰세요</span>'
+      : '⚠ 필요수량이 없습니다');
+    return;
+  }
+  quick={ need:Object.assign({},need), remaining:Object.assign({},need), order:order, idx:0, deducted:nd.out };
+  // [v3.7] 시작 시점에 불러온 주문 목록을 보관 → 마치기 때 이 주문들에 도장.
+  //   (진행 중에 새 주문이 들어와도 그것엔 도장이 안 찍힌다 — 다음 회차에 뜬다.)
+  quick.soak = usePending() ? (PENDING.list||[]).map(e=>({key:e.key, ch:e.ch, name:e.name})) : null;
+  // [v3.8] 칸 단위 도장: 대상 주문(체크했으면 그것만 · 남은 수량 복사) + [채우기] 칸 입력값 보관.
+  if(useCell()){
+    const base = pickedList().length ? pickedList() : (PENDING.list||[]);
+    quick.cellList = base.map(e=>({ id:e.id, key:e.key, ch:e.ch, name:e.name, items:Object.assign({}, e.items||{}) }));
+    quick.inputs = Object.assign({}, quickInputs);
+  }else{
+    quick.cellList = null; quick.inputs = null;
+  }
+  curProduct=order[0]; justOut={};
+  view='lots'; pushStep(); render();
+}
+function quickResume(){
+  curProduct=quick.order[quick.idx];
+  view='lots'; pushStep(); render();
+}
+// 다음 상품으로 (마지막이면 QUICK 종료)
+function quickNext(){
+  quick.idx++;
+  if(quick.idx>=quick.order.length){
+    // [v3.7] ★ 도장 시점. 남은 수량이 있는데 마치면 경고.
+    // [v3.8] 칸 단위 도장: 입력 수량을 오래된 주문부터 채워 도장 줄을 만든다(대표 결정 가 — 잔여가 있어도 입력대로).
+    const soak = quick.soak;
+    const cellList = quick.cellList, inputs = quick.inputs;
+    const left = PRODUCTS.reduce((s,p)=>s+(quick.remaining[p.code]||0),0);
+    quick=null; quickInputs={}; quickMode='order'; whyPick=''; whyEtc='';
+    showCalc=false; showExcl=false; showList=false; pickIds={};   // [v3.5][v3.7][v3.8]
+    view='products'; curProduct=null; justOut={};
+    render();
+    if(cellList){
+      const run = makeRun(currentWorker);
+      const b = buildSoakRows(cellList, inputs, run);
+      const overTot = Object.keys(b.over).reduce((s,n)=>s+b.over[n],0);
+      const nOrd = soakOrderCount(b.rows);
+      let msg='';
+      if(left>0) msg=`⚠ 남은 물량 <b>${left}개</b>가 있는데 마쳤어요<br><span style="font-size:14px">입력한 수량대로 주문 ${nOrd}건에 도장 — 빠진 물량은 대표님께</span>`;
+      else if(overTot>0) msg=`⚠ 주문보다 <b>${overTot}개</b> 많이 입력했어요<br><span style="font-size:14px">초과분은 기록만 되고 도장은 없습니다</span>`;
+      else msg='⚡ QUICK 출고 완료!<br>주문 '+nOrd+'건 도장 찍는 중…';
+      showToast(msg);
+      if(b.rows.length) setTimeout(()=>soakOrders(b.rows, currentWorker), (left>0||overTot>0) ? 2600 : 300);
+    }else if(soak && soak.length){
+      if(left>0) showToast(`⚠ 남은 물량 <b>${left}개</b>가 있는데 마쳤어요<br><span style="font-size:14px">주문 ${soak.length}건에 도장을 찍습니다 — 빠진 물량은 대표님께</span>`);
+      else showToast('⚡ QUICK 출고 완료!<br>주문 '+soak.length+'건 도장 찍는 중…');
+      setTimeout(()=>soakOrders(soak, currentWorker), left>0 ? 2600 : 300);
+    }else{
+      showToast('⚡ QUICK 출고 완료!<br>수고하셨습니다');
+    }
+    return;
+  }
+  curProduct=quick.order[quick.idx]; justOut={};
+  render();   // 화면 단계는 그대로 'lots' — 히스토리 추가 없음
+}
+
+function renderLots(){
+  const p=PRODUCTS.find(x=>x.code===curProduct);
+  $('title').textContent=p.name+' 출고';
+  $('sub').textContent='② 꺼낸 LOT을 선택하세요';
+  // 재고 남은 것(임박순) 먼저, 재고 0은 맨 아래로
+  const all=LOTS.filter(l=>l.code===curProduct);
+  const live=all.filter(l=>l.stock>0).sort((a,b)=>a.days-b.days);
+  const done=all.filter(l=>l.stock<=0).sort((a,b)=>a.days-b.days);
+  const list=[...live,...done];
+  let h='';
+  // [v3] QUICK 진행 배너
+  const rem = quick ? (quick.remaining[curProduct]||0) : null;
+  if(quick){
+    h+=`<div class="quick-banner ${rem<=0?'done':''}">
+      <div class="qb-step">⚡ QUICK ${quick.idx+1} / ${quick.order.length}</div>
+      <div class="qb-main">${p.name} — ${rem>0? '앞으로 <span style="color:var(--accent)">'+rem+'개</span> 더 출고':'✓ 필요수량 채웠어요. 다음 상품으로!'}</div>
+    </div>`;
+  }
+  // [v3.9] LOT 화면에도 새로고침 + 기준 시각 (재고만 받는다 · 주문은 안 건드림)
+  h+=`<div class="reload-row">
+      <span class="hint" style="margin:0;">유통기한 임박순입니다. <b style="color:var(--accent)">맨 위부터</b> 꺼내세요.</span>
+      <button class="reload-btn" onclick="loadFromSheet({btn:this,part:'stock'})">🔄 재고 새로고침</button>
+    </div>`;
+  h+=asofHTML();
+  let firstLive=true;
+  list.forEach((l)=>{
+    const [cls,txt]=badge(l.days);
+    const empty=l.stock<=0;
+    const just=justOut[l.lot];
+    const fifo=(!empty && firstLive);
+    if(!empty) firstLive=false;
+    h+=`<div class="lot ${l.days<40&&!empty?'urgent':''} ${empty?'done':''}" onclick="${empty?'':`pickLot('${l.lot}')`}">
+      ${fifo?'<div class="fifo-tag">먼저 빼세요 (선입선출)</div>':''}
+      ${just?`<div class="just-tag">✓ 방금 ${just}개 출고함</div>`:''}
+      <div class="row1"><div class="lnum">${l.lot}</div><div class="badge ${cls}">${txt}</div></div>
+      <div class="row2"><div class="exp">유통기한 <b>${l.exp}</b></div>
+      <div class="stock">${empty?'<b style="color:var(--dim)">출고 완료</b>':'재고 <b>'+l.stock+'</b>개'}</div></div>
+    </div>`;
+  });
+  screen.innerHTML=h;
+  // 하단 버튼: QUICK 중엔 다음 상품 이동, 평소엔 상품 선택 복귀
+  if(quick){
+    const last = quick.idx+1>=quick.order.length;
+    const label = rem>0
+      ? (last?'이 상품 건너뛰고 QUICK 마치기':'이 상품 건너뛰고 다음 →')
+      : (last?'⚡ QUICK 출고 마치기':'다음 상품 →');
+    footer.innerHTML=`<button class="btn ${rem>0?'ghost':''}" onclick="quickNext()">${label}</button>`;
+  }else{
+    footer.innerHTML=`<button class="btn ghost" onclick="goProducts()">${p.name} 출고 끝 · 상품 선택으로</button>`;
+  }
+}
+function goProducts(){ history.back(); }
+
+function renderQty(){
+  const l=LOTS.find(x=>x.lot===curLot);
+  const p=PRODUCTS.find(x=>x.code===l.code);
+  $('title').textContent='수량 입력';
+  $('sub').textContent='③ 몇 개 꺼냈나요?';
+  const n=qty===''?0:parseInt(qty);
+  const over=n>l.stock;
+  // [v3] QUICK 중이면 남은 필요수량 안내 (수량은 이미 추천값으로 채워져 있음)
+  const remTxt = (quick && quick.remaining[l.code]!=null)
+    ? ` · QUICK 남은 필요 <b>${quick.remaining[l.code]}개</b>` : '';
+  let h=`<div class="qty-wrap">
+    <div class="qty-info">
+      <div class="qi-lot"><span class="dot" style="background:${p.color}"></span>${p.name} · ${l.lot}</div>
+      <div class="qi-meta">유통기한 <b>${l.exp}</b> · 현재재고 <b>${l.stock}개</b>${remTxt}</div>
+    </div>
+    <div class="qbox" style="${over?'border-color:var(--urgent);color:var(--urgent)':''}">${qty===''?'0':qty}</div>
+    <div class="qmax ${over?'over':''}">${over?'⚠ 재고('+l.stock+'개)보다 많아요!':'최대 '+l.stock+'개까지'}</div>
+    <div class="pad">`;
+  ['1','2','3','4','5','6','7','8','9'].forEach(k=>h+=`<button class="key" onclick="press('${k}')">${k}</button>`);
+  h+=`<button class="key fn" onclick="press('C')">지움</button>
+      <button class="key" onclick="press('0')">0</button>
+      <button class="key fn" onclick="press('B')">←</button>`;
+  h+='</div>';
+  // 유통기한 표시 (이 LOT 기준) — 물류 모두가 알아야 할 정보 · 창고에서 PDA처럼 바로 참고
+  h+=`<div class="exp-notice">
+        <div class="en-label">📅 이 LOT 유통기한</div>
+        <div class="en-date">${l.exp}</div>
+        <div class="en-sub">이 LOT(${l.lot}) 기준 · 남은 ${l.days}일</div>
+      </div>`;
+  // 작업자(출고관리자) 선택
+  h+=`<div class="worker-box ${workerOk()?'':'need'}" id="workerBox">
+        <div class="worker-label">출고관리자 <span class="req">*</span> <span style="font-weight:600;">(누가 입력하나요)</span></div>
+        <select class="worker-select" id="workerSelect" onchange="onWorkerChange(this)"></select>
+        ${workerOk()?'':'<div class="worker-hint">⚠ 작업자를 선택해야 출고를 기록할 수 있어요</div>'}
+      </div>`;
+  // 물류로스 입력 (선택) — 깨짐·불량이 있을 때만. 평소엔 0으로 두면 됨.
+  h+=`<div class="loss-box ${loss>0?'on':''}" id="lossBox">
+        <div class="loss-label">물류로스 <span style="font-weight:600;color:var(--dim);">(깨짐·불량 — 없으면 0)</span></div>
+        <div class="loss-sub">이 LOT에서 못 쓰게 된 개수만 적으세요. 출고수량과 별개로 차감됩니다.</div>
+        <div class="loss-row">
+          <input class="loss-input ${loss>0?'has':''}" id="lossInput" inputmode="numeric"
+            value="${loss>0?loss:''}" placeholder="0" oninput="onLossInput(this)">
+          <span class="loss-unit">개 로스</span>
+        </div>
+      </div>`;
+  h+='</div>';
+  screen.innerHTML=h;
+  fillWorkerSelect($('workerSelect'));   // 드롭다운 채우기(기억된 작업자 미리 선택)
+  footer.innerHTML=`<button class="btn" ${(n<=0||over||!workerOk())?'disabled':''} onclick="confirmOut()">출고 기록하기</button>`;
+}
+
+function pickProduct(code){ curProduct=code; view='lots'; pushStep(); render(); }
+function pickLot(lot){
+  curLot=lot; loss=0;
+  qty='';
+  // [v3] QUICK 중이면 수량을 "남은 필요수량과 이 LOT 재고 중 작은 값"으로 미리 채움
+  if(quick){
+    const l=LOTS.find(x=>x.lot===lot);
+    const rem=(l && quick.remaining[l.code])||0;
+    if(l && rem>0) qty=String(Math.min(rem, l.stock));
+  }
+  view='qty'; pushStep(); render();
+}
+function onLossInput(el){
+  let v=parseInt(el.value.replace(/[^0-9]/g,''))||0;
+  loss=v;
+  el.classList.toggle('has',v>0);
+  const box=$('lossBox'); if(box) box.classList.toggle('on',v>0);
+}
+function press(k){
+  if(k==='C') qty='';
+  else if(k==='B') qty=qty.slice(0,-1);
+  else { if(qty.length<5) qty=(qty==='0'?'':qty)+k; }
+  render();
+}
+function confirmOut(){
+  if(!workerOk()){ showToast('⚠ 작업자(출고관리자)를<br>먼저 선택하세요'); return; }
+  const l=LOTS.find(x=>x.lot===curLot);
+  const n=parseInt(qty);
+  const stockBefore=l.stock;       // 차감 전 재고 (참고용)
+  const manager=currentWorker;
+  l.stock-=n;                      // 화면 안에서 재고 차감
+  todayOut.unshift({code:l.code,lot:l.lot,qty:n});
+  justOut[l.lot]=(justOut[l.lot]||0)+n;
+  // [v3] QUICK 중이면 남은 필요수량 차감
+  if(quick && quick.remaining[l.code]!=null){
+    quick.remaining[l.code]=Math.max(0, quick.remaining[l.code]-n);
+  }
+
+  // 구글 시트로 전송 — 그로스와 같은 통합 스크립트가 받는 형식으로 통일
+  //   { type:'normal', otype:'일반주문'|'수동채널주문'|'주문외출고', manager, lines:[{lot,qty,loss?,memo}] }
+  //   [v3.6] otype = 출고유형(F열). 이 값 하나로 차감 대상인지가 갈린다(메모는 더 이상 판정에 안 쓴다).
+  //   loss는 깨짐·불량이 있을 때만 음수로 보냄(시트 G열). H=E−G 수식이 실출고를 계산.
+  //   C(현재재고)·D(상품코드)·H(실출고)는 시트의 자동 수식이 채우므로 보내지 않음.
+  const line={ lot:l.lot, qty:n, memo:whyMemo() };   // [v3.3] 수동 출고면 '[사유]' 기록
+  if(loss>0) line.loss=-loss;          // 화면은 양수 입력 → 시트엔 음수로
+  showToast(`전송 중…`);
+  // [v3.9] 접수번호(rid)를 붙여 보낸다. 실패하면 빨간 띠 + 자동 재전송(sendRecord_). 성공하면 재고만 다시 받는다.
+  //   보내는 내용은 종전과 같고 rid 한 칸만 늘었다(옛 스크립트는 rid 를 무시한다).
+  const rid = makeRid_(l.lot);
+  sendRecord_({
+    rid: rid,
+    label: `${prodName(l.code)} ${l.lot} ${n}개${loss>0?' · 로스 '+loss+'개':''}`,
+    body: { type:'normal', otype:outType(), manager, rid:rid,   // [v3.6] 종전엔 무조건 '일반주문'이었다
+            lines:[line] },
+    tries: 0
+  });
+
+  // 같은 상품의 LOT 목록으로 복귀 (여러 LOT 연달아 출고)
+  curLot=null; qty=''; loss=0; history.back();
+}
+function showToast(msg){
+  const t=$('toast'); t.innerHTML=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2400);
+}
+/* ═══════════ [v3.10] 수동 도장 · 되돌리기 · [마치기] 안 눌렀어요 띠 ═══════════ */
+
+/** 화면에 넣을 글자 안전 처리(이름·메모에 < > 가 있어도 깨지지 않게). */
+function esc_(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+/** QUICK(주문 출고)에서 1개라도 기록한 뒤 [마치기] 없이 나가는 순간이면 띠를 켜고 소리를 낸다. */
+function noteLeave_(){
+  if(!quick || quickMode==='manual') return;
+  const need=PRODUCTS.reduce((s,p)=>s+(Number((quick.need||{})[p.code])||0),0);
+  const rem =PRODUCTS.reduce((s,p)=>s+(Number((quick.remaining||{})[p.code])||0),0);
+  const done=need-rem;
+  if(done>0){ leaveWarn={ n:done }; alertUser_(); }
+}
+function leaveBandHTML(){
+  const how = MANUAL_OK
+    ? "⚡ 주문 출고 → '포함된 주문 보기'에서 나간 주문을 체크 → [이미 나갔어요]"
+    : '대표님께 알려주세요';
+  return `<div class="failband" style="background:var(--warn-bg);border-color:var(--warn);color:var(--warn);">
+    <span>⚠ 아직 [마치기]를 안 눌렀어요
+      <span class="fb-sub" style="color:#ffe0a8;">방금 꺼낸 <b>${leaveWarn.n}개</b>의 주문이 '나갔음'으로 표시되지 않았어요 · ${how}</span></span>
+    <button class="fb-btn" style="background:var(--warn);color:#2a1d00;" onclick="closeLeaveWarn()">확인</button>
+  </div>`;
+}
+function closeLeaveWarn(){ leaveWarn=null; render(); }
+
+/** 첫 화면 맨 아래 — 최근 수동 도장 보기(스크립트가 내려준 최근 5일). 없으면 아무것도 안 그린다. */
+function manualListHTML(){
+  if(!MANUAL_OK || !MANUAL.length) return '';
+  let h=`<button class="foldbtn" style="margin-top:16px;" onclick="toggleManual()">${showManual?'▲ 최근 수동 도장 닫기':'▼ 최근 수동 도장 보기 ('+MANUAL.length+'건)'}</button>`;
+  if(!showManual) return h;
+  h+='<div class="sum-card">';
+  MANUAL.forEach((m,i)=>{
+    h+=`<div class="sum-row" style="display:flex;align-items:center;gap:10px;">
+      <div style="flex:1;min-width:0;">
+        <div class="sname" style="font-size:15px;">${fmtMD(m.date)} · ${esc_(m.name)||'(수취인 없음)'} <span class="sstock" style="display:inline;">· ${esc_(m.ch)} · ${esc_(m.key)}</span></div>
+        <div class="sstock" style="text-align:left;margin-top:4px;">누른 사람 ${esc_(m.worker)||'-'} · ${esc_(m.note)}</div>
+      </div>
+      <button style="flex:none;background:transparent;color:var(--warn);border:2px solid var(--warn);border-radius:10px;padding:10px 12px;font-size:14px;font-weight:800;cursor:pointer;white-space:nowrap;" onclick="askUnsoak(${i})">되돌리기</button>
+    </div>`;
+  });
+  h+='</div>';
+  h+=`<div class="hint" style="margin-top:0;">[마치기]를 안 눌러 <b>앱에서 손으로 찍은 도장</b>만 여기 뜹니다(최근 5일). 잘못 찍었으면 [되돌리기] — 그 주문이 '아직 안 나간 주문'에 다시 뜹니다.</div>`;
+  return h;
+}
+function toggleManual(){ showManual=!showManual; render(); }
+
+/** 확인 화면 열기 — 수동 도장(체크한 주문들) */
+function askManualSoak(){
+  const l=pickedList();
+  if(!l.length) return;
+  ask={ mode:'soak', list:l.map(e=>({ key:e.key, ch:e.ch, name:e.name, date:e.date, items:e.items||{}, um:e.um||[] })) };
+  pushStep(); render(); window.scrollTo(0,0);
+}
+/** 확인 화면 열기 — 되돌리기(최근 수동 도장 목록의 한 줄) */
+function askUnsoak(i){
+  const m=MANUAL[i];
+  if(!m) return;
+  ask={ mode:'unsoak', list:[{ key:m.key, ch:m.ch, name:m.name, date:m.date, worker:m.worker, note:m.note }] };
+  pushStep(); render(); window.scrollTo(0,0);
+}
+function cancelAsk(){ history.back(); }   // 뒤로가기와 같은 길(stepBack 이 닫는다)
+
+function renderAsk(){
+  const soak = ask.mode==='soak';
+  const n = ask.list.length;
+  $('title').textContent = soak ? '수동 도장' : '수동 도장 되돌리기';
+  $('sub').textContent = '아래 내용을 확인하세요';
+  let h='';
+  if(soak){
+    h+=`<div class="short-note" style="font-size:16px;line-height:1.6;">⚠ 이 버튼은 <b>재고를 줄이지 않아요.</b><br>물건은 이미 출고 입력을 하고 나갔는데 <b>[마치기]만 안 누른 주문</b>인가요?</div>`;
+    h+=`<div class="hint" style="margin:14px 0 8px;">'나갔음'으로 표시할 주문 <b>${n}건</b></div>`;
+  }else{
+    h+=`<div class="short-note" style="font-size:16px;line-height:1.6;">이 주문의 <b>수동 도장을 지울까요?</b><br>지우면 '아직 안 나간 주문'에 <b>다시 뜹니다.</b> 재고는 바뀌지 않아요.</div>`;
+    h+=`<div class="hint" style="margin:14px 0 8px;">도장을 지울 주문</div>`;
+  }
+  h+='<div class="sum-card">';
+  ask.list.forEach(e=>{
+    const items = soak
+      ? Object.keys(e.items||{}).map(nm=>esc_(nm)+' ×'+e.items[nm]).concat((e.um||[]).map(nm=>'⚠ '+esc_(nm)+' (미매핑)')).join('<br>') || '(품목 없음)'
+      : '누른 사람 '+(esc_(e.worker)||'-')+' · '+esc_(e.note);
+    h+=`<div class="sum-row" style="display:block;">
+      <div class="sname" style="font-size:16px;">${fmtMD(e.date)} · ${esc_(e.name)||'(수취인 없음)'} <span class="sstock" style="display:inline;">· ${esc_(e.ch)} · ${esc_(e.key)}</span></div>
+      <div class="sstock" style="text-align:left;margin-top:4px;">${items}</div>
+    </div>`;
+  });
+  h+='</div>';
+  h+=`<div class="worker-box ${workerOk()?'':'need'}" id="workerBox">
+        <div class="worker-label">누른 사람 <span class="req">*</span> <span style="font-weight:600;">(누가 누르나요)</span></div>
+        <select class="worker-select" id="workerSelect" onchange="onWorkerChange(this)"></select>
+        ${workerOk()?'':'<div class="worker-hint">⚠ 누른 사람을 골라야 진행할 수 있어요</div>'}
+      </div>`;
+  screen.innerHTML=h;
+  fillWorkerSelect($('workerSelect'));
+  footer.innerHTML=`<div style="display:flex;gap:10px;">
+      <button class="btn ghost" style="flex:1;padding:22px 8px;" onclick="cancelAsk()">취소</button>
+      <button class="btn" style="flex:2;padding:22px 8px;" ${workerOk()?'':'disabled'} onclick="confirmAsk()">${soak?'네, 이미 나갔어요':'도장 지우기'}</button>
+    </div>`;
+}
+function confirmAsk(){
+  if(!ask || !workerOk()) return;
+  const a=ask;
+  ask=null; askClosing=true; history.back();   // 확인 화면 닫기(뒤로가기 한 칸)
+  if(a.mode==='soak') manualSoak_(a.list, currentWorker);
+  else manualUnsoak_(a.list, currentWorker);
+}
+function manualFail_(what){
+  alertUser_();
+  showToast('🚨 '+what+' 실패 — 인터넷 확인 후<br>다시 눌러주세요');
+  render();
+}
+/** 수동 도장 보내기 — 스크립트 v4.6: type:'soak' + manual:true. 재고(출고기록)는 건드리지 않는다. */
+function manualSoak_(list, manager){
+  const keys=(list||[]).map(e=>({ key:e.key, ch:e.ch, name:e.name }));
+  if(!keys.length) return;
+  showToast('수동 도장 찍는 중…');
+  fetch(SHEET_URL,{ method:'POST', body:JSON.stringify({ type:'soak', manual:true, manager:manager||'', keys:keys }) })
+  .then(r=>r.text())
+  .then(txt=>{
+    let j=null; try{ j=JSON.parse(txt); }catch(e){}
+    if(j && j.ok===true && j.manual===true){
+      pickIds={};
+      const sk=Number(j.skipped)||0;
+      showToast(`✓ 주문 ${Number(j.added)||0}건 <b>수동 도장</b>${sk?'<br><span style="font-size:14px">(이미 찍힌 '+sk+'건 제외)</span>':''}<br><span style="font-size:14px">재고는 그대로예요</span>`);
+      loadFromSheet({part:'orders'});
+      render();
+    }else{ manualFail_('수동 도장'); }
+  })
+  .catch(err=>{ manualFail_('수동 도장'); });
+}
+/** 되돌리기 보내기 — 스크립트 v4.6: type:'unsoak'. 수동 도장 줄만 지워진다. */
+function manualUnsoak_(list, manager){
+  const keys=(list||[]).map(e=>({ key:e.key, ch:e.ch, name:e.name }));
+  if(!keys.length) return;
+  showToast('도장 지우는 중…');
+  fetch(SHEET_URL,{ method:'POST', body:JSON.stringify({ type:'unsoak', manager:manager||'', keys:keys }) })
+  .then(r=>r.text())
+  .then(txt=>{
+    let j=null; try{ j=JSON.parse(txt); }catch(e){}
+    if(j && j.ok===true && j.type==='unsoak'){
+      if((Number(j.removed)||0)>0) showToast("✓ 수동 도장을 지웠어요<br><span style=\"font-size:14px\">'아직 안 나간 주문'에 다시 뜹니다</span>");
+      else showToast('⚠ 지울 수동 도장 줄을 못 찾았어요<br><span style="font-size:14px">이미 지워졌을 수 있어요</span>');
+      loadFromSheet({part:'orders'});
+      render();
+    }else{ manualFail_('되돌리기'); }
+  })
+  .catch(err=>{ manualFail_('되돌리기'); });
+}
+
+// ===== 시스템 뒤로가기(안드로이드 ← 버튼) 처리 =====
+// 단계가 깊어질 때 히스토리를 한 칸 쌓고, 뒤로가기(popstate)가 오면 한 단계만 내려간다.
+// 화면 안 ‹ 버튼·기록 후 복귀도 history.back()으로 통일 → "히스토리 1칸 = 화면 1단계" 유지.
+// [v3] QUICK 계보: products → quick(입력) → qsum(확인) → lots → qty
+function pushStep(){ history.pushState({view:view}, ''); }
+function stepBack(){
+  // [v3.10] 확인 화면이 떠 있으면 뒤로가기 한 칸 = 확인 화면 닫기.
+  if(askClosing){ askClosing=false; render(); return; }
+  if(ask){ ask=null; render(); return; }
+  if(view==='qty'){ view='lots'; }
+  else if(view==='lots'){
+    if(quick){ view='qsum'; }
+    else { view='products'; curProduct=null; justOut={}; }
+  }
+  else if(view==='qsum'){ view='quick'; }
+  else if(view==='quick'){ noteLeave_(); quick=null; quickMode='order'; whyPick=''; whyEtc=''; showCalc=false; showExcl=false; showList=false; pickIds={}; view='products'; }
+  render();
+}
+window.addEventListener('popstate', ()=>{ stepBack(); });
+$('back').onclick=()=>{ history.back(); };  // 시스템 뒤로가기와 같은 경로로 처리
+render();
+loadFromSheet();   // 페이지 켜질 때 시트에서 작업자+LOT재고+오늘날짜+구성표 받아오기(실패해도 기본값으로 동작)
+</script>
+</body>
+</html>
