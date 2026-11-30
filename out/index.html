@@ -96,6 +96,17 @@
      ㉒ '건너뛰고 마치기'로 5종 잔여가 있어도 입력 수량대로 도장(대표 결정 가) + 경고 토스트.
      ㉓ 구판 스크립트(v4.3)에 붙으면 pending.cell 이 없으므로 v3.7 동작(전체 도장 · 체크칸 없음)으로 후퇴.
 
+     v3.10 (2026-11-25): ★ 수동 도장 · 되돌리기 · "[마치기] 안 눌렀어요" 띠 (D-49 · 설계 메모 v2 · 스크립트 v4.6과 한 짝)
+     왜: 출고 뒤 [마치기]를 안 눌러 이미 나간 주문이 '아직 안 나간 주문'에 남는다 → 현장이 앱에서 스스로 푼다.
+     ㉚ 수동 도장 — '포함된 주문 보기'에서 체크 → 목록 맨 아래 [체크한 N건 · 이미 나갔어요] → 확인 화면 → 도장.
+        재고(출고기록)는 건드리지 않는다. 메모 칸·알림은 스크립트 v4.6이 한다. 누른 사람(작업자)을 꼭 고른다.
+     ㉛ 되돌리기 — 첫 화면 맨 아래 '최근 수동 도장 보기'(최근 5일) → [되돌리기] → 확인 화면. 수동 도장 줄만 지운다.
+     ㉜ 팝업(11/25 연습 사본 시험 뒤 띠 → 팝업) — QUICK에서 1개라도 기록한 뒤 [마치기] 없이 뒤로 나오다가
+        주문 수량 화면(첫 화면 한 칸 앞)에 닿으면 화면 가운데 "[마치기]를 안 누르고 나왔어요" + 경고음.
+        (첫 화면에서 띄우면 폰 뒤로 가기에 앱이 닫힌다 — 11/25 폰 실물.) [나간 주문 고르기] = 그 자리에서 주문 목록을 펼치고 목록으로 내려간다.
+        [확인] = 팝업만 닫기 · 폰 뒤로 가기 = 팝업 닫고 첫 화면. 폰에 저장하지 않는다. [출고 시작]만 누르고 기록 없이 나가면 뜨지 않는다.
+     ㉝ 구판 스크립트(v4.5 이하)에 붙으면 manualSoaks 가 없으므로 ㉚㉛ 버튼이 아예 안 보인다(종전 동작).
+
      v3.9 (2026-10-12): ★ "입력했는데 재고가 안 줄어 보임" 수리 + 틀린 숫자를 믿지 않게 (D-39 · 설계메모 v1.1 · 스크립트 v4.5와 한 짝)
      원인(코드 판독 · 10/11 대표 현장 답과 부합): LOT 5개를 5~10초 간격으로 넣는데 장부를 새로 받는 데 5~8초 →
      앞 입력의 답(새 입력이 안 들어간 값)이 다음 입력 뒤에 도착해 방금 줄인 화면 재고를 되돌렸다. 앱을 "다시 여는"
@@ -398,6 +409,19 @@
     border-radius:14px; padding:15px 16px; margin:0 0 12px; font-size:16.5px; font-weight:800;
     cursor:pointer; transition:transform .08s; }
   .today-btn:active{ transform:scale(0.98); }
+  /* [v3.10] [마치기] 안 눌렀어요 팝업 — 화면 가운데 · 뒤는 어둡게 · 버튼을 누르기 전엔 다른 것을 못 누른다 */
+  .pop-dim{ position:fixed; inset:0; background:rgba(0,0,0,.72); z-index:60; display:none;
+    align-items:center; justify-content:center; padding:20px; }
+  .pop-dim.show{ display:flex; }
+  .pop-box{ width:100%; max-width:420px; background:var(--warn-bg); border:3px solid var(--warn);
+    border-radius:20px; padding:24px 20px 20px; box-shadow:0 16px 50px rgba(0,0,0,.6); }
+  .pop-title{ font-size:22px; font-weight:800; color:var(--warn); line-height:1.4; }
+  .pop-body{ font-size:16.5px; font-weight:600; color:#ffe9c4; line-height:1.65; margin:14px 0 20px; }
+  .pop-body b{ color:#fff; }
+  .pop-go{ width:100%; border:none; border-radius:16px; padding:20px 10px; font-size:20px; font-weight:800;
+    background:var(--accent); color:#04220f; cursor:pointer; margin-bottom:10px; }
+  .pop-ok{ width:100%; background:transparent; color:var(--warn); border:2px solid var(--warn);
+    border-radius:14px; padding:13px 10px; font-size:16px; font-weight:800; cursor:pointer; }
 </style>
 </head>
 <body>
@@ -420,6 +444,7 @@
 
   <div class="footer" id="footer"></div>
   <div class="toast" id="toast"></div>
+  <div class="pop-dim" id="leavePop"></div>
 
 <script>
 /* ===== 실제 LOT 데이터 (LOT재고_운영 시트에서 가져옴, 재고>0만) ===== */
@@ -488,6 +513,13 @@ let soakBusy=false;
 let showList=false;
 // [v3.8] '이 주문만' 체크 — { '채널|주문키': true }. 비어 있으면 전체.
 let pickIds={};
+// [v3.10] 수동 도장 — 최근 수동 도장 목록(스크립트 v4.6이 내려줌) · 확인 화면 · [마치기] 안 눌렀어요 띠
+let MANUAL=[];           // [{key,ch,name,date,worker,note}]
+let MANUAL_OK=false;     // 스크립트가 v4.6 이상인가(manualSoaks 를 내려주는가)
+let showManual=false;    // 첫 화면 '최근 수동 도장 보기' 펼침
+let ask=null;            // 확인 화면 { mode:'soak'|'unsoak', list:[...] }
+let askClosing=false;    // 확인 화면을 닫는 중(뒤로가기 한 칸 소비)
+let leaveWarn=null;      // { n: 이번 QUICK에서 기록한 개수 } — [확인] 누를 때까지
 let quickDeduct=true;    // [v3.2] ②에서 기출고를 뺄지 (기본 켬 · 화면에서 끌 수 있음)
 // [v3.5] 접었다 펴는 화면 상태.
 //   showCalc = 계산 과정(뺄셈 줄) 펼침 · showExcl = 제외 물량 상세 펼침
@@ -609,6 +641,8 @@ function applyOrders_(res){
   if(res.pending!==undefined || res.recentOrders!==undefined || res.todayOrders!==undefined){
     PENDING = (res.pending && typeof res.pending==='object') ? res.pending : null;
   }
+  // [v3.10] 최근 수동 도장 목록. 이 값이 오면 스크립트 v4.6 이상.
+  if(Array.isArray(res.manualSoaks)){ MANUAL=res.manualSoaks; MANUAL_OK=true; if(view==='products' && !ask) render(); }
   if(res.recentOrders || res.todayOrders){
     const wasNull = !ORDERS;
     ORDERS = res.recentOrders || res.todayOrders;
@@ -740,6 +774,14 @@ function render(){
   $('st2').className='s'+(view==='lots'||view==='qty'||view==='qsum'?' on':'');
   $('st3').className='s'+(view==='qty'?' on':'');
   topBar.className='top'+(view!=='products'?' has-back':'');
+  syncLeavePop_();   // [v3.10] [마치기] 안 눌렀어요 팝업 — 어느 화면이든 그 위에.
+  // [v3.10] 확인 화면이 떠 있으면 그것만 그린다.
+  if(ask){
+    topBar.className='top has-back';
+    renderAsk();
+    if(PENDING_SENDS.length) screen.insertAdjacentHTML('afterbegin', failBandHTML());
+    return;
+  }
 
   if(view==='products') renderProducts();
   else if(view==='lots') renderLots();
@@ -806,6 +848,7 @@ function renderProducts(){
   screen.innerHTML=h;
   // 하단: 최근 출고 내역 (시트에서 받아온 일반주문 기록 · v3.4부터 10일치)
   screen.innerHTML+=recentOutHTML();
+  screen.innerHTML+=manualListHTML();   // [v3.10] 최근 수동 도장 보기(있을 때만)
   footer.innerHTML='';
 }
 
@@ -1096,6 +1139,10 @@ function pendingListHTML(){
     </div>`;
   });
   h+='</div>';
+  // [v3.10] 수동 도장 — 체크가 있을 때만 · 스크립트 v4.6 이상일 때만.
+  if(cell && nPick && MANUAL_OK){
+    h+=`<button class="foldbtn" style="margin:0 0 12px;border-color:var(--warn);color:var(--warn);" onclick="askManualSoak()">체크한 ${nPick}건 · 이미 나갔어요 (수동 도장)</button>`;
+  }
   if(cell){
     h+=`<div class="hint" style="margin-top:0;">체크하면 <b>그 주문만</b> 채웁니다(여러 건 가능). 수량 칸을 줄이면 <b>줄인 만큼만</b> 도장이 찍히고 나머지는 다음에 다시 뜹니다.<br>'QUICK 마치기'까지 끝내야 도장이 찍힙니다 — <b>끝까지 마쳐주세요.</b></div>`;
   }else{
@@ -1737,18 +1784,193 @@ function showToast(msg){
   const t=$('toast'); t.innerHTML=msg; t.classList.add('show');
   setTimeout(()=>t.classList.remove('show'),2400);
 }
+/* ═══════════ [v3.10] 수동 도장 · 되돌리기 · [마치기] 안 눌렀어요 띠 ═══════════ */
+
+/** 화면에 넣을 글자 안전 처리(이름·메모에 < > 가 있어도 깨지지 않게). */
+function esc_(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+/** QUICK(주문 출고)에서 1개라도 기록한 뒤 [마치기] 없이 나가는 순간이면 띠를 켜고 소리를 낸다. */
+function noteLeave_(){
+  if(!quick || quickMode==='manual') return;
+  const need=PRODUCTS.reduce((s,p)=>s+(Number((quick.need||{})[p.code])||0),0);
+  const rem =PRODUCTS.reduce((s,p)=>s+(Number((quick.remaining||{})[p.code])||0),0);
+  const done=need-rem;
+  if(done>0){ leaveWarn={ n:done }; alertUser_(); }   // 뒤로 갈 칸을 새로 만들지 않는다(폰이 건너뛴다)
+}
+/** 팝업 그리기/지우기 — render() 가 매번 부른다. */
+function syncLeavePop_(){
+  const el=$('leavePop'); if(!el) return;
+  if(!leaveWarn){ el.classList.remove('show'); el.innerHTML=''; return; }
+  const go = MANUAL_OK
+    ? `<div class="pop-body">방금 <b>${leaveWarn.n}개</b>를 꺼냈는데, 그 주문이 아직 <b>"안 나간 주문"</b>에 남아 있어요.<br>아래 버튼을 눌러 <b>방금 나간 주문에 체크</b>해 주세요.</div>
+       <button class="pop-go" onclick="goPickLeave()">나간 주문 고르기</button>`
+    : `<div class="pop-body">방금 <b>${leaveWarn.n}개</b>를 꺼냈는데, 그 주문이 아직 <b>"안 나간 주문"</b>에 남아 있어요.<br><b>대표님께 알려주세요.</b></div>`;
+  el.innerHTML=`<div class="pop-box">
+      <div class="pop-title">⚠ [마치기]를 안 누르고 나왔어요</div>
+      ${go}
+      <button class="pop-ok" onclick="closeLeaveWarn()">확인</button>
+    </div>`;
+  el.classList.add('show');
+}
+function closeLeaveWarn(){ leaveWarn=null; render(); }   // [확인] = 팝업만 닫는다(주문 수량 화면에 그대로)
+/** [나간 주문 고르기] — 지금 있는 주문 수량 화면에서 진행 중이던 QUICK을 접고, 주문 목록을 펼쳐 그 자리로 내려간다. */
+function goPickLeave(){
+  if(!leaveWarn) return;
+  leaveWarn=null;
+  quick=null; quickMode='order'; whyPick=''; whyEtc='';
+  showCalc=false; showExcl=false; pickIds={};
+  showList=true;
+  view='quick'; render();
+  scrollToList_();
+  if(!PENDING || ORDERS_STATE!=='ok') loadFromSheet({part:'orders'});
+}
+/** '포함된 주문' 접기 버튼 자리로 화면을 내린다(위 고정 머리 높이만큼 여유). */
+function scrollToList_(){
+  const b=Array.prototype.slice.call(document.querySelectorAll('.foldbtn')).find(x=>x.textContent.indexOf('포함된 주문')!==-1);
+  if(!b){ window.scrollTo(0,0); return; }
+  const topH=(topBar && topBar.offsetHeight) || 90;
+  window.scrollTo(0, Math.max(0, b.getBoundingClientRect().top + window.scrollY - topH - 12));
+}
+
+/** 첫 화면 맨 아래 — 최근 수동 도장 보기(스크립트가 내려준 최근 5일). 없으면 아무것도 안 그린다. */
+function manualListHTML(){
+  if(!MANUAL_OK || !MANUAL.length) return '';
+  let h=`<button class="foldbtn" style="margin-top:16px;" onclick="toggleManual()">${showManual?'▲ 최근 수동 도장 닫기':'▼ 최근 수동 도장 보기 ('+MANUAL.length+'건)'}</button>`;
+  if(!showManual) return h;
+  h+='<div class="sum-card">';
+  MANUAL.forEach((m,i)=>{
+    h+=`<div class="sum-row" style="display:flex;align-items:center;gap:10px;">
+      <div style="flex:1;min-width:0;">
+        <div class="sname" style="font-size:15px;">${fmtMD(m.date)} · ${esc_(m.name)||'(수취인 없음)'} <span class="sstock" style="display:inline;">· ${esc_(m.ch)} · ${esc_(m.key)}</span></div>
+        <div class="sstock" style="text-align:left;margin-top:4px;">누른 사람 ${esc_(m.worker)||'-'} · ${esc_(m.note)}</div>
+      </div>
+      <button style="flex:none;background:transparent;color:var(--warn);border:2px solid var(--warn);border-radius:10px;padding:10px 12px;font-size:14px;font-weight:800;cursor:pointer;white-space:nowrap;" onclick="askUnsoak(${i})">되돌리기</button>
+    </div>`;
+  });
+  h+='</div>';
+  h+=`<div class="hint" style="margin-top:0;">[마치기]를 안 눌러 <b>앱에서 손으로 찍은 도장</b>만 여기 뜹니다(최근 5일). 잘못 찍었으면 [되돌리기] — 그 주문이 '아직 안 나간 주문'에 다시 뜹니다.</div>`;
+  return h;
+}
+function toggleManual(){ showManual=!showManual; render(); }
+
+/** 확인 화면 열기 — 수동 도장(체크한 주문들) */
+function askManualSoak(){
+  const l=pickedList();
+  if(!l.length) return;
+  ask={ mode:'soak', list:l.map(e=>({ key:e.key, ch:e.ch, name:e.name, date:e.date, items:e.items||{}, um:e.um||[] })) };
+  pushStep(); render(); window.scrollTo(0,0);
+}
+/** 확인 화면 열기 — 되돌리기(최근 수동 도장 목록의 한 줄) */
+function askUnsoak(i){
+  const m=MANUAL[i];
+  if(!m) return;
+  ask={ mode:'unsoak', list:[{ key:m.key, ch:m.ch, name:m.name, date:m.date, worker:m.worker, note:m.note }] };
+  pushStep(); render(); window.scrollTo(0,0);
+}
+function cancelAsk(){ history.back(); }   // 뒤로가기와 같은 길(stepBack 이 닫는다)
+
+function renderAsk(){
+  const soak = ask.mode==='soak';
+  const n = ask.list.length;
+  $('title').textContent = soak ? '수동 도장' : '수동 도장 되돌리기';
+  $('sub').textContent = '아래 내용을 확인하세요';
+  let h='';
+  if(soak){
+    h+=`<div class="short-note" style="font-size:16px;line-height:1.6;">⚠ 이 버튼은 <b>재고를 줄이지 않아요.</b><br>물건은 이미 출고 입력을 하고 나갔는데 <b>[마치기]만 안 누른 주문</b>인가요?</div>`;
+    h+=`<div class="hint" style="margin:14px 0 8px;">'나갔음'으로 표시할 주문 <b>${n}건</b></div>`;
+  }else{
+    h+=`<div class="short-note" style="font-size:16px;line-height:1.6;">이 주문의 <b>수동 도장을 지울까요?</b><br>지우면 '아직 안 나간 주문'에 <b>다시 뜹니다.</b> 재고는 바뀌지 않아요.</div>`;
+    h+=`<div class="hint" style="margin:14px 0 8px;">도장을 지울 주문</div>`;
+  }
+  h+='<div class="sum-card">';
+  ask.list.forEach(e=>{
+    const items = soak
+      ? Object.keys(e.items||{}).map(nm=>esc_(nm)+' ×'+e.items[nm]).concat((e.um||[]).map(nm=>'⚠ '+esc_(nm)+' (미매핑)')).join('<br>') || '(품목 없음)'
+      : '누른 사람 '+(esc_(e.worker)||'-')+' · '+esc_(e.note);
+    h+=`<div class="sum-row" style="display:block;">
+      <div class="sname" style="font-size:16px;">${fmtMD(e.date)} · ${esc_(e.name)||'(수취인 없음)'} <span class="sstock" style="display:inline;">· ${esc_(e.ch)} · ${esc_(e.key)}</span></div>
+      <div class="sstock" style="text-align:left;margin-top:4px;">${items}</div>
+    </div>`;
+  });
+  h+='</div>';
+  h+=`<div class="worker-box ${workerOk()?'':'need'}" id="workerBox">
+        <div class="worker-label">누른 사람 <span class="req">*</span> <span style="font-weight:600;">(누가 누르나요)</span></div>
+        <select class="worker-select" id="workerSelect" onchange="onWorkerChange(this)"></select>
+        ${workerOk()?'':'<div class="worker-hint">⚠ 누른 사람을 골라야 진행할 수 있어요</div>'}
+      </div>`;
+  screen.innerHTML=h;
+  fillWorkerSelect($('workerSelect'));
+  footer.innerHTML=`<div style="display:flex;gap:10px;">
+      <button class="btn ghost" style="flex:1;padding:22px 8px;" onclick="cancelAsk()">취소</button>
+      <button class="btn" style="flex:2;padding:22px 8px;" ${workerOk()?'':'disabled'} onclick="confirmAsk()">${soak?'네, 이미 나갔어요':'도장 지우기'}</button>
+    </div>`;
+}
+function confirmAsk(){
+  if(!ask || !workerOk()) return;
+  const a=ask;
+  ask=null; askClosing=true; history.back();   // 확인 화면 닫기(뒤로가기 한 칸)
+  if(a.mode==='soak') manualSoak_(a.list, currentWorker);
+  else manualUnsoak_(a.list, currentWorker);
+}
+function manualFail_(what){
+  alertUser_();
+  showToast('🚨 '+what+' 실패 — 인터넷 확인 후<br>다시 눌러주세요');
+  render();
+}
+/** 수동 도장 보내기 — 스크립트 v4.6: type:'soak' + manual:true. 재고(출고기록)는 건드리지 않는다. */
+function manualSoak_(list, manager){
+  const keys=(list||[]).map(e=>({ key:e.key, ch:e.ch, name:e.name }));
+  if(!keys.length) return;
+  showToast('수동 도장 찍는 중…');
+  fetch(SHEET_URL,{ method:'POST', body:JSON.stringify({ type:'soak', manual:true, manager:manager||'', keys:keys }) })
+  .then(r=>r.text())
+  .then(txt=>{
+    let j=null; try{ j=JSON.parse(txt); }catch(e){}
+    if(j && j.ok===true && j.manual===true){
+      pickIds={};
+      const sk=Number(j.skipped)||0;
+      showToast(`✓ 주문 ${Number(j.added)||0}건 <b>수동 도장</b>${sk?'<br><span style="font-size:14px">(이미 찍힌 '+sk+'건 제외)</span>':''}<br><span style="font-size:14px">재고는 그대로예요</span>`);
+      loadFromSheet({part:'orders'});
+      render();
+    }else{ manualFail_('수동 도장'); }
+  })
+  .catch(err=>{ manualFail_('수동 도장'); });
+}
+/** 되돌리기 보내기 — 스크립트 v4.6: type:'unsoak'. 수동 도장 줄만 지워진다. */
+function manualUnsoak_(list, manager){
+  const keys=(list||[]).map(e=>({ key:e.key, ch:e.ch, name:e.name }));
+  if(!keys.length) return;
+  showToast('도장 지우는 중…');
+  fetch(SHEET_URL,{ method:'POST', body:JSON.stringify({ type:'unsoak', manager:manager||'', keys:keys }) })
+  .then(r=>r.text())
+  .then(txt=>{
+    let j=null; try{ j=JSON.parse(txt); }catch(e){}
+    if(j && j.ok===true && j.type==='unsoak'){
+      if((Number(j.removed)||0)>0) showToast("✓ 수동 도장을 지웠어요<br><span style=\"font-size:14px\">'아직 안 나간 주문'에 다시 뜹니다</span>");
+      else showToast('⚠ 지울 수동 도장 줄을 못 찾았어요<br><span style="font-size:14px">이미 지워졌을 수 있어요</span>');
+      loadFromSheet({part:'orders'});
+      render();
+    }else{ manualFail_('되돌리기'); }
+  })
+  .catch(err=>{ manualFail_('되돌리기'); });
+}
+
 // ===== 시스템 뒤로가기(안드로이드 ← 버튼) 처리 =====
 // 단계가 깊어질 때 히스토리를 한 칸 쌓고, 뒤로가기(popstate)가 오면 한 단계만 내려간다.
 // 화면 안 ‹ 버튼·기록 후 복귀도 history.back()으로 통일 → "히스토리 1칸 = 화면 1단계" 유지.
 // [v3] QUICK 계보: products → quick(입력) → qsum(확인) → lots → qty
 function pushStep(){ history.pushState({view:view}, ''); }
 function stepBack(){
+  // [v3.10] 확인 화면이 떠 있으면 뒤로가기 한 칸 = 확인 화면 닫기.
+  if(askClosing){ askClosing=false; render(); return; }
+  if(ask){ ask=null; render(); return; }
+  if(leaveWarn){ leaveWarn=null; }   // [v3.10] 팝업(주문 수량 화면 위)이 떠 있을 때 뒤로 가기 = 팝업 닫고 아래 길대로 첫 화면
   if(view==='qty'){ view='lots'; }
   else if(view==='lots'){
     if(quick){ view='qsum'; }
     else { view='products'; curProduct=null; justOut={}; }
   }
-  else if(view==='qsum'){ view='quick'; }
+  else if(view==='qsum'){ view='quick'; noteLeave_(); }   // [v3.10] 기록 뒤 [마치기] 없이 나오는 길 — 첫 화면 한 칸 앞에서 팝업
   else if(view==='quick'){ quick=null; quickMode='order'; whyPick=''; whyEtc=''; showCalc=false; showExcl=false; showList=false; pickIds={}; view='products'; }
   render();
 }
