@@ -97,6 +97,14 @@
   .exp-pill{display:inline-block;background:#243140;color:#bcd3e8;font-size:12px;font-weight:700;
     padding:2px 8px;border-radius:8px;margin-left:2px;}
   .exp-pill.far{background:#1f3a2c;color:#8fe6b6;}
+  /* [v3] 건너뛴 LOT(미검수·뺀 LOT) · 빼기/담기 단추 */
+  .lot-card.skip{opacity:.72;border-style:dashed;}
+  .lot-card.skip .lot-code{color:var(--dim);}
+  .skip-tag{display:inline-block;background:#3a4350;color:#d5dde6;font-size:11px;font-weight:800;
+    padding:2px 8px;border-radius:8px;margin-top:5px;}
+  .lot-btn{display:inline-block;margin-top:6px;margin-left:4px;padding:5px 12px;border-radius:9px;border:1px solid var(--line);
+    background:#202a35;color:var(--text);font-size:12.5px;font-weight:800;}
+  .lot-btn.add{border-color:var(--yday);color:var(--yday);padding:10px 12px;font-size:13.5px;margin:0;}
   .yday-tag{display:inline-block;background:var(--yday);color:#221a06;font-size:11px;font-weight:800;
     padding:2px 8px;border-radius:8px;margin-top:5px;}
   .lot-qty-box{flex:none;text-align:center;}
@@ -241,55 +249,72 @@ function yesterdayYYMMDD(){
 function YDAY(){ return yesterdayYYMMDD(); }
 function isYdayLot(lot){ return lot.slice(0,6)===YDAY(); }
 
-// ===== 그로스 추천 알고리즘 =====
-// 핵심: 5종 중 "필요수량을 채우려면 가장 임박한 날짜까지 가야 하는 상품"이 기준이 되고,
-//       나머지 상품은 그 기준 날짜에서 가까운 순으로 채운다(선입선출 묶음 유지).
-
-// (A) 한 상품을 임박순(left 작은 순)으로 target 채울 때, 마지막에 닿는 LOT의 left
+// ===== 그로스 추천 알고리즘 [v3 · 2026-12-18] =====
+// 로켓그로스는 창고에 보관되며 팔리므로 소비기한이 임박하면 회송된다 → "최근 생산분부터" 담는다.
+//  · 검수(소분 in 앱)가 끝난 LOT만 추천한다. 미검수 LOT은 건너뛰고, 「그래도 담기」를 누르면 담는다.
+//  · 「빼기」를 누른 LOT은 건너뛰고 그다음 최근 LOT으로 다시 채운다.
+//  · 단품: 최근 생산분(남은 일수 큰 순)부터 차례로. 같은 날이면 LOT 이름순.
+//  · MIX : 5종을 각각 최근부터 채워 볼 때 가장 이른 날짜까지 내려가는 종류가 기준.
+//          모든 종류를 "기준 날짜보다 이르지 않으면서 기준에 가까운 LOT"부터 채운다.
+//  (일반 출고 앱은 임박 LOT부터가 맞다 — 이 규칙은 그로스 전용)
+let INSPECTED=null;   // 시트 '검수완료' LOT 목록(Set). 못 받으면 null → 전부 검수된 것으로 본다.
+function isInspected(lot){ return !INSPECTED || INSPECTED.has(lot); }
+function isEligible(lot){ return !state.excl[lot] && (isInspected(lot) || !!state.incl[lot]); }
+function byNewest(a,b){ if(a.left!==b.left) return b.left-a.left; return a.lot<b.lot?-1:1; }
+function poolOf(code){ return SAMPLE.filter(r=>r.code===code && r.stock>0); }
+function tagPick(r,take){ return {...r, take, skip:!isEligible(r.lot), uninsp:!isInspected(r.lot), forced:!!state.incl[r.lot]&&!isInspected(r.lot), excl:!!state.excl[r.lot]}; }
+// 건너뛴 LOT(최근순)을 위에, 담을 수 있는 LOT을 채우는 순서대로 아래에 보여 준다.
+function arrange(code, order, target){
+  const skipped=poolOf(code).filter(r=>!isEligible(r.lot)).sort(byNewest).map(r=>tagPick(r,0));
+  const picks=[]; let remain=target;
+  for(const r of order){ const take=Math.min(r.stock, Math.max(0,remain)); remain-=take; picks.push(tagPick(r,take)); }
+  return {picks:skipped.concat(picks), shortage:Math.max(0,remain)};
+}
+// (A) 한 상품을 최근순으로 target 채울 때, 마지막에 닿는(가장 이른) LOT의 left
 function reachLeft(code, target){
-  const pool=SAMPLE.filter(r=>r.code===code && r.stock>0).sort((a,b)=>a.left-b.left);
+  const pool=poolOf(code).filter(r=>isEligible(r.lot)).sort(byNewest);
   let remain=target, last=null;
   for(const r of pool){ if(remain<=0)break; last=r; remain-=Math.min(r.stock,remain); }
   return last? last.left : Infinity;
 }
-
-// (B) 기준 left에서 가까운 순으로 target 채우기.
-//     가까운 순 = |left-baseLeft| 작은 순, 동률이면 임박한(left 작은) 쪽 → 그다음 LOT명순
-function fillByBase(code, target, baseLeft){
-  const pool=SAMPLE.filter(r=>r.code===code && r.stock>0).sort((a,b)=>{
-    const da=Math.abs(a.left-baseLeft), db=Math.abs(b.left-baseLeft);
-    if(da!==db) return da-db;
-    if(a.left!==b.left) return a.left-b.left;
-    return a.lot<b.lot?-1:1;
-  });
-  const picks=[]; let remain=target;
-  for(const r of pool){
-    const take=Math.min(r.stock, Math.max(0,remain));
-    remain-=take;
-    picks.push({...r, take, yday:isYdayLot(r.lot)});
-  }
-  return {picks, shortage:Math.max(0,remain)};
-}
-
-// 단품: 기준이 자기 자신 → reachLeft로 자기 기준 잡고 채움 (= 임박순 선입선출)
+// 단품: 최근 생산분부터 차례로
 function recommend(code, target){
-  const base=reachLeft(code,target);
-  return fillByBase(code,target, base===Infinity? 0 : base);
+  return arrange(code, poolOf(code).filter(r=>isEligible(r.lot)).sort(byNewest), target);
 }
-
-// MIX: 5종 공통 기준 날짜를 먼저 구해서 모든 상품에 적용
+// MIX: 5종 공통 기준 = 각 종류의 도달 날짜 중 가장 이른 것
 function recommendMixBase(perKind, productCodes){
   const reaches=productCodes.map(c=>reachLeft(c,perKind)).filter(v=>v!==Infinity);
-  return reaches.length? Math.min(...reaches) : 0; // 가장 임박한 도달날짜가 전체 기준
+  return reaches.length? Math.min(...reaches) : 0;
 }
+// 기준보다 이르지 않으면서 기준에 가까운 LOT부터 → 그다음 기준보다 이른 LOT(최근순, 모자랄 때만 닿음)
 function recommendMixKind(code, perKind, baseLeft){
-  return fillByBase(code, perKind, baseLeft);
+  const el=poolOf(code).filter(r=>isEligible(r.lot));
+  const up=el.filter(r=>r.left>=baseLeft).sort((a,b)=>a.left!==b.left? a.left-b.left : (a.lot<b.lot?-1:1));
+  const down=el.filter(r=>r.left<baseLeft).sort(byNewest);
+  return arrange(code, up.concat(down), perKind);
 }
-// 전날분 포함 총 가용재고
-function availTotal(code){ return SAMPLE.filter(r=>r.code===code&&r.stock>0).reduce((s,r)=>s+r.stock,0); }
+// 「빼기」·「그래도 담기」·「다시 넣기」: 누르면 추천을 처음부터 다시 계산한다(손으로 고친 수량은 지워짐).
+function toggleLot(lot){
+  if(isEligible(lot)){ if(state.incl[lot]) delete state.incl[lot]; else state.excl[lot]=true; }
+  else{ if(state.excl[lot]) delete state.excl[lot]; else state.incl[lot]=true; }
+  state.loss[lot]=0; state.edits={}; state.mixEdits={};
+  state.mode==='single'?renderRecSingle():renderRecMix();
+}
+function lotTagsHTML(p){
+  if(p.skip){
+    return `<div class="skip-tag">${p.excl?'뺀 LOT':'미검수 · 소분 검수 전'}</div>`;
+  }
+  return `${p.forced?`<div class="yday-tag">⚠ 미검수 · 수량 확인 필요</div>`:''}${p.take>0?`<button type="button" class="lot-btn" onclick="toggleLot('${p.lot}')">빼기</button>`:''}`;
+}
+function skipBoxHTML(p){
+  return `<div class="lot-qty-box"><button type="button" class="lot-btn add" onclick="toggleLot('${p.lot}')">${p.excl?'다시 넣기':'그래도 담기'}</button></div>`;
+}
+// [v3] 가용재고 = 담을 수 있는(검수 끝난 · 안 뺀) LOT의 합. 미검수 합은 따로.
+function availTotal(code){ return poolOf(code).filter(r=>isEligible(r.lot)).reduce((s,r)=>s+r.stock,0); }
+function uninspTotal(code){ return poolOf(code).filter(r=>!isInspected(r.lot)&&!state.incl[r.lot]&&!state.excl[r.lot]).reduce((s,r)=>s+r.stock,0); }
 function nearestExp(used){ if(!used.length) return null; return used.reduce((m,p)=>p.left<m.left?p:m, used[0]); }
 
-let state={mode:null,code:null,name:null,qty:600,sets:12,edits:{},mixEdits:{},loss:{}};
+let state={mode:null,code:null,name:null,qty:600,sets:12,edits:{},mixEdits:{},loss:{},excl:{},incl:{}};
 
 // ---- 화면1 ----
 function renderProd(){
@@ -354,9 +379,9 @@ window.addEventListener('popstate', (e)=>{ showStep((e.state&&e.state.step)||'pr
 // 처음으로/자동복귀: 현재 단계 깊이만큼 히스토리를 되감아 prod로 (popstate가 화면 전환)
 function goProd(){ const d=STEP_DEPTH[curStep]||0; if(d>0) history.go(-d); else showStep('prod'); }
 
-function pickSingle(code,name){state.mode='single';state.code=code;state.name=name;state.qty=600;state.edits={};state.loss={};
+function pickSingle(code,name){state.mode='single';state.code=code;state.name=name;state.qty=600;state.edits={};state.loss={};state.excl={};state.incl={};
   document.getElementById('hsub').textContent=name+' 단품 출고';renderQty();pushStep('qty');show('screen-qty');}
-function pickMix(){state.mode='mix';state.code='MIX';state.name='MIX 40개입';state.sets=12;state.mixEdits={};state.loss={};
+function pickMix(){state.mode='mix';state.code='MIX';state.name='MIX 40개입';state.sets=12;state.mixEdits={};state.loss={};state.excl={};state.incl={};
   document.getElementById('hsub').textContent='MIX 40개입 출고';renderQty();pushStep('qty');show('screen-qty');}
 
 // ---- 화면2: 수량 ----
@@ -406,9 +431,9 @@ function bump(d){state.qty=Math.max(0,state.qty+d);document.getElementById('qInp
 function onQtyInput(el){let v=parseInt(el.value.replace(/[^0-9]/g,''))||0;state.qty=v;updateAvailSingle();}
 function updateAvailSingle(){
   const total=availTotal(state.code);
-  const ydSum=SAMPLE.filter(r=>r.code===state.code&&isYdayLot(r.lot)).reduce((s,r)=>s+r.stock,0);
+  const ydSum=uninspTotal(state.code);
   const a=document.getElementById('availTxt'); if(a){a.textContent=total+'개';a.style.color=state.qty>total?'var(--warn)':'var(--text)';}
-  const h=document.getElementById('ydHint'); if(h) h.textContent= ydSum>0? `(이 중 전날 생산분 ${ydSum}개 — 입고 확인 필요)`:'';
+  const h=document.getElementById('ydHint'); if(h) h.textContent= ydSum>0? `(미검수 ${ydSum}개는 빼고 계산)`:'';
 }
 function bumpSet(d){state.sets=Math.max(0,state.sets+d);document.getElementById('setInput').value=state.sets;updateMix();}
 function onSetInput(el){let v=parseInt(el.value.replace(/[^0-9]/g,''))||0;state.sets=v;updateMix();}
@@ -422,7 +447,7 @@ function updateMix(){
   // 사전점검
   const checks=PRODUCTS.map(p=>{
     const total=availTotal(p.code);
-    return {name:p.name, need:perKind, have:total, ok:total>=perKind, short:Math.max(0,perKind-total)};
+    return {name:p.name, need:perKind, have:total, ok:total>=perKind, short:Math.max(0,perKind-total), withUn:total+uninspTotal(p.code)>=perKind};
   });
   const allOk=checks.every(c=>c.ok);
   const pc=document.getElementById('precheckArea');
@@ -430,7 +455,7 @@ function updateMix(){
     <div class="precheck">
       <div class="pc-head ${allOk?'ok':'bad'}">${allOk?'✓ 출고 가능':'⚠ 출고 수량 부족'}</div>
       ${checks.map(c=>`<div class="pc-row"><span class="pc-name">${c.name}</span>
-        <span class="${c.ok?'pc-ok':'pc-bad'}">${c.ok?`재고 ${c.have} ≥ 필요 ${c.need}`:`${c.short}개 부족 (재고 ${c.have})`}</span></div>`).join('')}
+        <span class="${c.ok?'pc-ok':'pc-bad'}">${c.ok?`재고 ${c.have} ≥ 필요 ${c.need}`:`${c.short}개 부족 (검수 끝난 재고 ${c.have})${c.withUn?' · 미검수를 포함하면 가능':''}`}</span></div>`).join('')}
     </div>`;
   const btn=document.getElementById('toRecBtn'); if(btn) btn.disabled=(perKind===0);
 }
@@ -442,12 +467,20 @@ function goRec(){ state.mode==='single'?renderRecSingle():renderRecMix(); pushSt
 function lotCardHTML(p, cls){
   const far=p.left>=85?'far':'';
   const on=p.take>0;
-  return `<div class="lot-card ${p.yday?'yday':''} ${on?'picked':''}">
+  if(p.skip){
+    return `<div class="lot-card skip">
+      <div class="lot-main">
+        <div class="lot-code">${p.lot}</div>
+        <div class="lot-meta">재고 ${p.stock}개 <span class="exp-pill ${far}">~${p.exp} (${p.left}일)</span></div>
+        ${lotTagsHTML(p)}
+      </div>${skipBoxHTML(p)}</div>`;
+  }
+  return `<div class="lot-card ${p.forced?'yday':''} ${on?'picked':''}">
     <div class="lot-check">✓</div>
     <div class="lot-main">
       <div class="lot-code">${p.lot}</div>
       <div class="lot-meta">재고 ${p.stock}개 <span class="exp-pill ${far}">~${p.exp} (${p.left}일)</span></div>
-      ${p.yday?`<div class="yday-tag">⚠ 전날 생산분 · 입고 확인 후 입력</div>`:''}
+      ${lotTagsHTML(p)}
     </div>
     <div class="lot-qty-box">
       <input class="lot-qty-input ${cls} ${on?'has':''}" inputmode="numeric" data-lot="${p.lot}" data-stock="${p.stock}"
@@ -469,7 +502,7 @@ function renderRecSingle(){
   picks.forEach(p=>{if(state.edits[p.lot]!=null)p.take=state.edits[p.lot];});
   document.getElementById('recArea').innerHTML=`
     <div class="rec-head"><div class="rec-title">${state.name} 추천 LOT</div><div class="rec-target">목표 ${state.qty}개</div></div>
-    <div class="rec-rule">선입선출(임박 LOT부터) · 가까운 날짜끼리 묶음 · 전날 생산분(${YDAY()})은 ⚠ 표시(입고 확인 후 출고)</div>
+    <div class="rec-rule">최근 생산분부터 차례로 · 미검수 LOT은 건너뜀(「그래도 담기」로 넣을 수 있음)${INSPECTED?'':' · ⚠ 검수 목록을 못 받아 전부 검수된 것으로 보고 추천함(재고 새로고침)'}</div>
     ${picks.map(p=>lotCardHTML(p,'sg-inp')).join('')||'<div class="lot-card"><div class="lot-main">LOT 없음</div></div>'}
     <div class="rec-foot"><div class="rec-sum"><span>선택 합계</span><span id="sumTxt"></span></div></div>
     <div id="expNotice"></div>
@@ -516,7 +549,7 @@ function renderRecMix(){
   const baseName=(PRODUCTS.find(p=>reachLeft(p.code,perKind)===baseLeft)||{}).name||'';
   let html=`<div class="rec-head"><div class="rec-title">MIX 40개입 추천 LOT</div>
       <div class="rec-target">${state.sets}세트 · 종류별 ${perKind}개</div></div>
-    <div class="rec-rule">기준 <b style="color:#bcd3e8">${baseName}</b>의 유통기한에 맞춰 5종을 가까운 LOT끼리 묶음 · 전날 생산분(${YDAY()})은 ⚠ 표시</div>`;
+    <div class="rec-rule">기준 <b style="color:#bcd3e8">${baseName}</b>의 소비기한에 맞춰 5종을 가까운 LOT끼리 묶음 · 미검수 LOT은 건너뜀${INSPECTED?'':' · ⚠ 검수 목록을 못 받아 전부 검수된 것으로 보고 추천함(재고 새로고침)'}</div>`;
   PRODUCTS.forEach((p,ki)=>{
     const {picks}=recommendMixKind(p.code,perKind,baseLeft);
     picks.forEach(x=>{const e=getMixEdit(ki);if(e[x.lot]!=null)x.take=e[x.lot];});
@@ -537,11 +570,17 @@ function renderRecMix(){
 function mixLotCardHTML(p,ki){
   const far=p.left>=85?'far':'';
   const on=p.take>0;
-  return `<div class="lot-card ${p.yday?'yday':''} ${on?'picked':''}">
+  if(p.skip){
+    return `<div class="lot-card skip">
+      <div class="lot-main"><div class="lot-code">${p.lot}</div>
+        <div class="lot-meta">재고 ${p.stock}개 <span class="exp-pill ${far}">~${p.exp} (${p.left}일)</span></div>
+        ${lotTagsHTML(p)}</div>${skipBoxHTML(p)}</div>`;
+  }
+  return `<div class="lot-card ${p.forced?'yday':''} ${on?'picked':''}">
     <div class="lot-check">✓</div>
     <div class="lot-main"><div class="lot-code">${p.lot}</div>
       <div class="lot-meta">재고 ${p.stock}개 <span class="exp-pill ${far}">~${p.exp} (${p.left}일)</span></div>
-      ${p.yday?`<div class="yday-tag">⚠ 전날 생산분 · 입고 확인 후 입력</div>`:''}</div>
+      ${lotTagsHTML(p)}</div>
     <div class="lot-qty-box">
       <input class="lot-qty-input mix-inp ${on?'has':''}" data-kind="${ki}" inputmode="numeric" data-lot="${p.lot}" data-stock="${p.stock}"
         value="${p.take}" oninput="onMixEdit(this)">
@@ -631,6 +670,8 @@ function loadFromSheet(opts){
         RECENTS = res.records;
         if(state.mode===null) renderGrossHist();
       }
+      // [v3] 검수완료 LOT 목록 → 미검수 LOT 건너뛰기에 씀
+      if(res && Array.isArray(res.inspectedLots)) INSPECTED = new Set(res.inspectedLots.map(x=>String(x).trim()));
       // (3) LOT 재고 — 그로스는 SAMPLE 형식(lot,code,name,stock,exp,left)과 동일 → 그대로 교체
       if(res && Array.isArray(res.lots) && res.lots.length){
         SAMPLE = res.lots.map(l=>({
