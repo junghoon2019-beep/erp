@@ -24,6 +24,11 @@
      · 웹앱이 넘겨 주는 printed(= 발송취합 탭 「■ 미리 뽑은 송장」 묶음)가 있을 때만 버튼이 보인다.
      · 빼기는 화면이 한다(전체 − 미리 뽑은 송장). 뺀 값이 0보다 작아지는 날짜는 빼지 않고 「숫자 확인 필요」.
      · printed가 없으면(옛 웹앱 · 옛 서버) v1.1과 똑같이 보인다.
+  ★ v1.3 (2026-12-21 · 요약본 375 · 결정 462~468): 화면만 고침(서버 · 시트 무접촉).
+     · 옛 날짜 경고(자료 날짜가 오늘이 아니면 노란 띠 · 「N일 전 자료」) · 맨 위 요약 한 줄(누르면 그 자리로)
+     · 「예약은 M/D까지 · N일치」 · 예약 전체 합계 · 「내일」 꼬리표 · 방문/퀵 없음 한 줄 · 「?」 설명 · 맨 아래 갱신 안내
+     · 쉬는 날 표기: 토 · 일은 달력으로, 공휴일은 웹앱이 넘겨 주는 holidays(= 준비표 휴일 목록)가 있을 때만.
+       화면 안에 휴일 날짜를 적지 않는다(세 번째 목록을 만들지 않음). holidays가 없으면 토 · 일만 표시.
   ★ AGG_URL = 기존 exec 주소 그대로(웹앱 '새 버전' 배포는 URL 불변).
 -->
 <style>
@@ -126,6 +131,34 @@
   .rvnote.warn{color:var(--hi)}
   summary .m{font-size:13px; color:var(--dim); white-space:nowrap}
   summary .m.warn{color:var(--hi); font-weight:700}
+  /* v1.3 */
+  .hsub{font-size:13px; color:var(--dim); margin-top:2px}
+  .hsub.rest{color:#fca5a5; font-weight:700}
+  .hq{margin-left:auto; flex:none; width:40px; height:52px; border-radius:14px; border:1px solid var(--line);
+      background:transparent; color:var(--dim); font-size:19px; font-weight:800; font-family:inherit; cursor:pointer}
+  .hq[aria-expanded="true"]{background:var(--card); color:var(--tx)}
+  .hq + .rf{margin-left:0}
+  .chips{display:flex; gap:8px; margin-top:10px}
+  .chip{flex:1 1 0; min-width:0; min-height:44px; border-radius:12px; border:1px solid var(--line); background:var(--card);
+        color:var(--dim); font-size:14px; font-weight:600; font-family:inherit; padding:0 4px; cursor:pointer; white-space:nowrap}
+  .chip b{font-size:18px; font-weight:800; margin-left:5px; color:var(--tx); font-variant-numeric:tabular-nums}
+  .chip:active{background:#242833}
+  .chip.red{border-color:#b91c1c; background:#3b1d1d; color:#fecaca}
+  .chip.red b{color:#fff}
+  .band{display:block; width:100%; text-align:left; border-radius:12px; padding:12px 14px; margin:12px 0 0;
+        font-size:16px; font-weight:700; font-family:inherit; line-height:1.4; word-break:keep-all}
+  .band.old{background:#3a2a17; border:1px solid #a16207; color:var(--hi)}
+  .band.rest{background:#3b1d1d; border:1px solid #b91c1c; color:#fecaca; cursor:pointer}
+  .tag{flex:none; font-size:13px; font-weight:800; padding:2px 8px; border-radius:7px; white-space:nowrap}
+  .tag.tm{background:var(--hi); color:#1a1300}
+  .tag.rd{background:#b91c1c; color:#fff}
+  .qcard.rest{border-color:#b91c1c; border-left-color:#ef4444}
+  .help{display:none; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 14px; margin:12px 0 0; font-size:15px}
+  .help.on{display:block}
+  .help div{padding:4px 0; word-break:keep-all}
+  .rvall{font-size:16px; font-weight:700; margin:0 2px 6px}
+  .none1{color:var(--dim); font-size:15px; margin:22px 2px 0; padding:10px 2px; border-top:1px solid var(--line); border-bottom:1px solid var(--line)}
+  summary{flex-wrap:wrap; row-gap:4px}
   .err{background:#3b1d1d; border:1px solid #7f2d2d; color:#fecaca; border-radius:12px; padding:12px 14px; margin:12px 0; font-size:15px}
   .foot{margin-top:26px; text-align:center; color:var(--dim); font-size:13px}
 </style>
@@ -137,13 +170,21 @@
       <div>
         <div class="hdate" id="hdate">발송 현황</div>
         <div class="hupd" id="hupd">불러오는 중…</div>
+        <div id="hsub"></div>
       </div>
+      <button class="hq" id="hq" onclick="toggleHelp()" aria-label="화면 설명" aria-expanded="false">?</button>
       <button class="rf" id="rf" onclick="load(true)" aria-label="새로고침">↻</button>
     </div>
+    <div class="chips" id="chips"></div>
   </header>
+  <div class="help" id="help">
+    <div>· 보기만 하는 화면이에요</div>
+    <div>· 숫자 = 준비할 상품 개수(건 = 주문 수)</div>
+    <div>· 뽑은 송장 제외 = 미리 뽑아 둔 송장 몫을 뺀 숫자</div>
+  </div>
   <div id="err"></div>
   <div id="body"></div>
-  <div class="foot">매시 자동 갱신 · 보기 전용 · v1.2</div>
+  <div class="foot">보기 전용 · 숫자는 9시 ~ 17시에 한 시간마다 새로 들어와요 · v1.3</div>
 </div>
 
 <script>
@@ -159,6 +200,39 @@ const qtyHTML = q => q > 0 ? (q + '<small>개</small>') : '<small>—</small>';
 function wd(iso){ const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso||''); if(!m) return ''; const d=new Date(+m[1],+m[2]-1,+m[3]); return ['일','월','화','수','목','금','토'][d.getDay()]; }
 function md(iso){ const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso||''); return m ? (+m[2])+'/'+(+m[3]) : (iso||''); }
 function minsAgo(hm){ const m=/^(\d{1,2}):(\d{2})$/.exec(hm||''); if(!m) return null; const now=new Date(); const t=new Date(now.getFullYear(),now.getMonth(),now.getDate(),+m[1],+m[2]); const d=Math.round((now-t)/60000); return (d<0||d>24*60)?null:d; }
+
+// ── v1.3 날짜 도우미 ──────────────────────────────
+const ISO = /^(\d{4})-(\d{2})-(\d{2})$/;
+let HOL = {};   // 웹앱이 넘겨 준 쉬는 날(공휴일). 화면에는 날짜를 적어 두지 않는다.
+function p2(n){ return (n<10?'0':'') + n; }
+function isoOf(dt){ return dt.getFullYear() + '-' + p2(dt.getMonth()+1) + '-' + p2(dt.getDate()); }
+function dOf(iso){ const m=ISO.exec(iso||''); return m ? new Date(+m[1],+m[2]-1,+m[3]) : null; }
+function addDays(iso,n){ const d=dOf(iso); if(!d) return ''; d.setDate(d.getDate()+n); return isoOf(d); }
+function dayDiff(a,b){ const x=dOf(a), y=dOf(b); return (x&&y) ? Math.round((y-x)/86400000) : null; }
+function todayISO(){ const p=isoOf(new Date()); const n=(DATA&&DATA.nowDate)||''; return (ISO.test(n) && n>p) ? n : p; }
+function mdw(iso){ return md(iso) + '(' + wd(iso) + ')'; }
+function isRest(iso){ const d=dOf(iso); if(!d) return false; const w=d.getDay(); return w===0 || w===6 || HOL[iso]===true; }
+/* 방문 · 퀵 요청일 글자 → 날짜. 못 읽으면 ''(그러면 쉬는 날 판정을 하지 않고 글자 그대로만 보인다). */
+function wantISO(w, today){
+  w = String(w==null?'':w);
+  let m = /(\d{4})\s*[-.\/년]\s*(\d{1,2})\s*[-.\/월]\s*(\d{1,2})/.exec(w);
+  if(m) return m[1] + '-' + p2(+m[2]) + '-' + p2(+m[3]);
+  if(/GMT/.test(w)){ const t=new Date(w); if(!isNaN(t)) return isoOf(t); }
+  m = /(\d{1,2})\s*[\/.월]\s*(\d{1,2})/.exec(w);
+  if(m && +m[1]>=1 && +m[1]<=12 && +m[2]>=1 && +m[2]<=31){
+    const y = +today.slice(0,4); let c = y + '-' + p2(+m[1]) + '-' + p2(+m[2]);
+    if(c < addDays(today,-60)) c = (y+1) + c.slice(4);
+    return dOf(c) ? c : '';
+  }
+  return '';
+}
+function toggleHelp(){ const on = $('help').classList.toggle('on'); $('hq').setAttribute('aria-expanded', on ? 'true' : 'false'); }
+function jump(id){
+  const el = $(id); if(!el) return;
+  if(el.tagName === 'DETAILS') el.open = true;
+  const hh = document.querySelector('header').offsetHeight;
+  window.scrollTo({top: el.getBoundingClientRect().top + window.pageYOffset - hh - 8, behavior:'smooth'});
+}
 
 function load(manual){
   if(busy) return;
@@ -196,11 +270,44 @@ function minusDay(r, p){
 function render(){
   const d = DATA;
   $('hdate').textContent = md(d.date) + '(' + wd(d.date) + ') 발송';
-  const ago = minsAgo(d.updated);
+  HOL = {}; (Array.isArray(d.holidays) ? d.holidays : []).forEach(x => { const m=/\d{4}-\d{2}-\d{2}/.exec(String(x)); if(m) HOL[m[0]] = true; });
+  const today = todayISO(), tmr = addDays(today, 1);
+  const old = dayDiff(d.date, today);          // 자료 날짜가 오늘보다 며칠 앞인지(오늘 = 0)
+  const isOld = (old !== null && old > 0);
+  const ago = isOld ? null : minsAgo(d.updated);
   const stale = (ago !== null && ago >= 90);
-  $('hupd').innerHTML = '갱신 <b>' + esc(d.updated) + '</b>' + (ago === null ? '' : ' <span class="' + (stale ? 'stale' : '') + '">· ' + (ago < 1 ? '방금' : ago + '분 전') + '</span>');
+  $('hupd').innerHTML = '갱신 <b>' + esc(d.updated) + '</b>' +
+      (isOld ? ' <span class="stale">· ' + old + '일 전 자료</span>'
+             : (ago === null ? '' : ' <span class="' + (stale ? 'stale' : '') + '">· ' + (ago < 1 ? '방금' : ago + '분 전') + '</span>'));
+  // 며칠분까지 · 내일이 쉬는 날
+  const rdays = d.resv.map(r => r.d).filter(x => ISO.test(x)).sort();
+  let hs = '';
+  if(rdays.length) hs += '<div class="hsub">예약은 ' + esc(mdw(rdays[rdays.length-1])) + '까지 · ' + d.resv.length + '일치</div>';
+  if(isRest(tmr)) hs += '<div class="hsub rest">내일 ' + esc(mdw(tmr)) + '은 쉬는 날</div>';
+  $('hsub').innerHTML = hs;
+  // 쉬는 날 방문 · 퀵
+  let rsvAll = 0; d.resv.forEach(r => { rsvAll += (+r.sum||0); });
+  const restQ = [];
+  d.quick.forEach((q, i) => { q._w = wantISO(q.want, today); q._rest = !!(q._w && q._w >= today && isRest(q._w)); if(q._rest) restQ.push(i); });
+  // 맨 위 요약 한 줄
+  $('chips').innerHTML =
+      '<button class="chip" onclick="jump(\'sec-today\')">오늘<b>' + (+d.todaySum||0) + '</b></button>' +
+      '<button class="chip' + (restQ.length ? ' red' : '') + '" onclick="jump(\'sec-quick\')">방문·퀵<b>' + d.quick.length + '</b></button>' +
+      '<button class="chip" onclick="jump(\'sec-resv\')">예약<b>' + rsvAll + '</b></button>';
 
   let h = '';
+  if(isOld){
+    h += '<div class="band old">⚠ ' + esc(mdw(d.date)) + ' 자료예요. ' +
+         (isRest(today) ? '오늘은 쉬는 날이라 새 숫자가 안 들어올 수 있어요.' : '오늘 것이 아직 안 들어왔어요. ↻를 눌러 보세요') + '</div>';
+  }
+  if(restQ.length){
+    const kinds = {}; const days = [];
+    restQ.forEach(i => { const q=d.quick[i]; const k=(q.head.split('·')[0]||''); if(k.indexOf('퀵')>=0) kinds.q=1; else kinds.v=1; if(days.indexOf(q._w)<0) days.push(q._w); });
+    days.sort();
+    const kn = (kinds.v && kinds.q) ? '방문 · 퀵' : (kinds.q ? '퀵' : '방문');
+    h += '<button class="band rest" onclick="jump(\'q-' + restQ[0] + '\')">🚩 쉬는 날 ' + kn + ' ' + restQ.length + '건 — ' +
+         esc(days.map(mdw).join(' · ')) + ' · 나올 사람을 정해야 해요</button>';
+  }
   // ★ v1.1 📝 CS 요청 — 있을 때만, 맨 위 (포장·발송 전 반드시 확인)
   const cs = d.cs || [];
   if(cs.length){
@@ -213,25 +320,26 @@ function render(){
   }
   // 합계 + 오늘
   h += '<div class="sum"><span class="n">' + d.todaySum + '</span><span class="u">개</span><span class="k">' + d.todaySorts + '종<br>오늘 발송분</span></div>';
-  h += '<h2>오늘 발송분</h2>' + listHTML(d.today, '아직 접수된 건이 없습니다.');
+  h += '<h2 id="sec-today">오늘 발송분</h2>' + listHTML(d.today, '아직 접수된 건이 없습니다.');
   // ★ v1.1 익일 발송분(저녁 접수) — 있을 때만
   const nx = d.nextday || [];
   if(nx.length){
     h += '<h2>익일 발송분 (저녁 접수 · 내일 아침 통지) · ' + (d.nextdaySum || 0) + '개</h2>' + listHTML(nx, '');
   }
   // 방문/퀵
-  h += '<h2>방문 · 퀵 준비분</h2>';
   if(d.quick.length){
-    d.quick.forEach(q => {
+    h += '<h2 id="sec-quick">방문 · 퀵 준비분</h2>';
+    d.quick.forEach((q, qi) => {
       const head = q.head.split('·');
-      h += '<div class="qcard"><div class="qhead"><span class="qtag">★ ' + esc((head[0]||'').trim()) + '</span>';
+      h += '<div class="qcard' + (q._rest ? ' rest' : '') + '" id="q-' + qi + '"><div class="qhead"><span class="qtag">★ ' + esc((head[0]||'').trim()) + '</span>';
       if(q.want) h += '<span class="qwant">' + esc(md(q.want)) + ' 까지</span>';
+      if(q._rest) h += '<span class="tag rd">' + esc(mdw(q._w)) + ' 쉬는 날</span>';
       h += '</div>';
       if(head.length > 1) h += '<div class="qsub">' + esc(head.slice(1).join('·').trim()) + '</div>';
       if(q.items.length){ h += '<div class="qitems">'; q.items.forEach(it => { h += '<div class="row"><span class="nm">' + esc(it.n) + '</span><span class="q">' + qtyHTML(it.q) + '</span></div>'; }); h += '</div>'; }
       h += '</div>';
     });
-  } else { h += '<div class="list"><div class="empty">없음</div></div>'; }
+  } else { h += '<div class="none1" id="sec-quick">방문 · 퀵 준비분 없음</div>'; }
   // 예약 (v1.2 — 「뽑은 송장 제외」)
   const pr = d.printed || [];
   const pmap = {}; let prSum = 0, prOrd = 0;
@@ -239,8 +347,9 @@ function render(){
   if(!pr.length) HIDE = false;
   let cutSum = 0;   // 실제로 뺀 개수(빼지 못한 날짜는 안 셈)
   if(HIDE) d.resv.forEach(r => { const p = pmap[r.d]; if(p){ const v = minusDay(r, p); if(!v.bad) cutSum += v.cut; } });
-  h += '<div class="rvhead"><h2>예약 발송분</h2>' +
+  h += '<div class="rvhead" id="sec-resv"><h2>예약 발송분</h2>' +
        (pr.length ? '<button class="tg" id="tg" aria-pressed="' + (HIDE ? 'true' : 'false') + '" onclick="toggleHide()">뽑은 송장 제외</button>' : '') + '</div>';
+  if(d.resv.length) h += '<div class="rvall">예약 전체 ' + rsvAll + '개 · ' + d.resv.length + '일치</div>';
   if(pr.length){
     const lost = pr.filter(p => !d.resv.some(r => r.d === p.d)).map(p => md(p.d));
     h += '<div class="rvnote">' + (HIDE
@@ -257,7 +366,8 @@ function render(){
       const orders = (v && !v.bad) ? v.orders : r.orders;
       const mark = !v ? '' : (v.bad ? '<span class="m warn">숫자 확인 필요</span>' : '<span class="m">뽑은 송장 −' + v.cut + '</span>');
       h += '<details' + (i === 0 ? ' open' : '') + '><summary><span class="d">' + esc(md(r.d)) + '</span>' +
-           '<span class="o">' + esc(r.d === '(미상)' ? '' : '(' + wd(r.d) + ') ') + esc(orders) + '</span>' + mark +
+           '<span class="o">' + esc(r.d === '(미상)' ? '' : '(' + wd(r.d) + ') ') + esc(orders) + '</span>' +
+           (r.d === tmr ? '<span class="tag tm">내일</span>' : '') + (isRest(r.d) ? '<span class="tag rd">쉬는 날</span>' : '') + mark +
            '<span class="s">' + qtyHTML(sum) + '</span></summary>';
       if(v && v.bad){ h += '<div class="empty">미리 뽑은 송장 숫자가 전체보다 커서 빼지 않았어요. 아래는 전체 숫자입니다.</div>'; }
       if(items.length){ items.forEach(it => { h += '<div class="row"><span class="nm">' + esc(it.n) + '</span><span class="q">' + qtyHTML(it.q) + '</span></div>'; }); }
