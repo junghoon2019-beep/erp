@@ -1225,7 +1225,7 @@ a.row::after{content:"›";color:var(--accent);font-size:22px;line-height:1}
   <section class="view" style="gap:8px">
     <h3 style="font-size:16px">상황별로 보기</h3>
     <details class="al"><summary>고객 이름을 쳤는데 주문 카드가 안 뜬다</summary><div class="in">
-      <div><b class="k">뜻</b>최근 주문만 보여 줍니다.</div>
+      <div><b class="k">뜻</b>최근 45일 주문만 보여 줍니다. 명절처럼 주문이 몰릴 땐 9일쯤으로 줄어듭니다.</div>
       <div><b class="k">할 일</b>채널과 이름 철자를 확인합니다. 그래도 없으면 <b>주문번호를 직접</b> 넣습니다. 오래된 주문은 클로드에게 말합니다.</div></div></details>
     <details class="al"><summary>같은 이름이 둘 이상 뜬다</summary><div class="in">
       <div><b class="k">할 일</b>카드의 주소 · 휴대폰 뒷자리로 고릅니다.</div></div></details>
@@ -1877,7 +1877,7 @@ mark.fhit{background:var(--amber-tint);color:inherit;border-bottom:2px solid var
 <tbody>
 <tr>
 <td data-h="상황">고객 이름을 쳤는데 주문 카드가 안 뜬다</td>
-<td data-h="이렇게">최근 45일(로그 파일 4,000줄 ≈ 9일 치 안)만 본다 → 채널·이름 철자 확인 · 그래도 없으면 <strong>주문번호 직접 입력</strong>(당기기·미루기는 주문번호 필수) · 오래된 주문은 클로드</td>
+<td data-h="이렇게">최근 45일 안에서, 로그 맨 끝 4,000줄에 든 주문만 본다(둘 중 좁은 쪽 · 평소엔 45일 · 주문이 몰리는 명절엔 4,000줄이 9일쯤이라 그보다 옛 주문은 안 뜸 · 카드는 최근 10건까지) → 채널·이름 철자 확인 · 그래도 없으면 <strong>주문번호 직접 입력</strong>(당기기·미루기는 주문번호 필수) · 오래된 주문은 클로드</td>
 </tr>
 <tr>
 <td data-h="상황">같은 이름이 둘 이상</td>
@@ -1923,7 +1923,7 @@ mark.fhit{background:var(--amber-tint);color:inherit;border-bottom:2px solid var
 <li>하지 말 것: 수식 열 직접 입력 ✗ · <strong>생산기록 회색 제안(AI 채우기) Tab·체크 ✗ · 경고 창이면 [취소]</strong> · 테스트 흔적은 <strong>행 삭제</strong> · memo <code>[...]</code> 지우기 ✗ · 되돌릴 때 <code>출고소화</code> 안 지우기 ✗ · QUICK 마치기 전 이탈 ✗ · <strong>09:05 지난 뒤 seedSoakAll ✗</strong>(새 주문까지 찍힘) · 편집기 "새 배포" ✗(배포 관리 → 새 버전).</li>
 </ul></div></details>
 <details class="fsec"><summary>CS 앱 /erp/cs/ + CS 웹앱(독립 Apps Script) — v1.3 측정판</summary><div class="fbody"><ul>
-<li><strong>구성:</strong> <code>cs/index.html</code> v1.1.1 ↔ <strong><code>CS웹앱</code> v1.3 측정판</strong>(9/18 · v1.2 + <code>_t</code> 시간 측정 · 편집기용 <code>test_timing</code>·<code>test_control</code>·<code>test_control_rev</code> 존치 · 동작 동일) ↔ 마스터 <code>CS장부</code> + 로그 파일 <code>(운영)송장자동화_로그</code>(읽기만 · 후보 조회 4,000줄 ≈ 9일 치 · 9/30 코드 1줄 교체).</li>
+<li><strong>구성:</strong> <code>cs/index.html</code> v1.1.1 ↔ <strong><code>CS웹앱</code> v1.3 측정판</strong>(9/18 · v1.2 + <code>_t</code> 시간 측정 · 편집기용 <code>test_timing</code>·<code>test_control</code>·<code>test_control_rev</code> 존치 · 동작 동일) ↔ 마스터 <code>CS장부</code> + 로그 파일 <code>(운영)송장자동화_로그</code>(읽기만 · 후보 조회 = 최근 45일 + 맨 끝 4,000줄(9/30 명절 때 ≈ 9일 치 · 12/25 ≈ 89일 치) · 9/30 코드 1줄 교체).</li>
 <li><strong>우체통이 하는 일 3가지뿐:</strong> 읽기 / 한 줄 추가 / 완료·취소. <strong>날짜 변경 건은 새 날짜 전 완료 거부.</strong></li>
 <li><strong>느림 = 파일 무게</strong>(2-3c) · 되돌리기 = <code>claude/CS_웹앱_v1.gs</code>(v1.2). 대조용 빈 시트 <code>1_reJqz…</code>(대표 · 삭제 무관). 상황 카드 = 2-3c.</li>
 <li><strong>코드 바꿀 때:</strong> <code>CS웹앱</code> → 코드 교체 → <strong>[배포 관리] → 새 버전</strong>(주소 유지). 폰 화면은 GitHub <code>cs/index.html</code> 교체.</li>
