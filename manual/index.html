@@ -125,7 +125,7 @@ a.row::after{content:"›";color:var(--accent);font-size:22px;line-height:1}
     <span class="cnt">5개</span></summary>
   <ul class="rows">
     <li><a class="row" href="#card-prod" data-k="생산기록 입력 LOT">생산한 것을 기록할 때</a></li>
-    <li><a class="row" href="#card-repack" data-k="소분 앱 in">소분할 때</a></li>
+    <li><a class="row" href="#card-repack" data-k="소분 앱 in 검수 통과 로스 맛보기">소분할 때</a></li>
     <li><a class="row" href="#card-outfix" data-k="출고 앱 수량 수정 out 수동 도장">출고 앱에서 수량을 고쳐야 할 때</a></li>
     <li><a class="row" href="#card-material" data-k="자재 계산 출고 물량 발주">자재가 얼마나 필요한지 볼 때</a></li>
     <li><a class="row" href="#card-prep" data-k="준비표 선포장 보자기 인쇄">미리 포장할 물량을 볼 때 (준비표)</a></li>
@@ -985,15 +985,23 @@ a.row::after{content:"›";color:var(--accent);font-size:22px;line-height:1}
   <section class="box do">
     <h3>지금 할 일</h3>
     <ol>
-      <li>소분한 뒤 <b>소분(IN) 앱</b>을 열어 검수합니다.</li>
-      <li>수량이 맞으면(통과) <b>아무것도 기록하지 않습니다.</b> 모자랄 때만 로스(파손) 수량을 적습니다.</li>
+      <li><b>소분(IN) 앱</b> 첫 화면에서 검수할 <b>상품</b>을 누릅니다. 칸마다 검수 안 한 LOT 개수가 보입니다.</li>
+      <li>LOT 목록에서 <b>맨 위(「먼저 확인」 표시)부터</b> LOT을 누릅니다.</li>
+      <li>「생산에서 넘어온 수량」을 보고 <b>실제로 센 수량</b>을 숫자판으로 누릅니다. 「지움」은 전부 지우고 「←」는 한 글자만 지웁니다.</li>
+      <li>「검수 작업자」에서 <b>내 이름</b>을 고릅니다. 안 고르면 단추가 눌리지 않습니다.</li>
+      <li>수량이 같으면 초록 <b>「검수 통과」</b>를 누릅니다. 그 LOT이 목록에서 사라집니다.</li>
+      <li>모자라면 <b>「부족 사유」</b>를 적거나 아래 낱말(운송 중 파손 · 소분 중 불량 · 수량 부족)을 누른 뒤 빨간 <b>「로스 기록」</b>을 누릅니다.</li>
+      <li>「← 상품」을 눌러 돌아가 다음 상품을 합니다.</li>
     </ol>
   </section>
 
   <section class="view" style="gap:8px">
     <h3 style="font-size:16px">상황별로 보기</h3>
     <details class="al"><summary>로스 수량을 적을 때</summary><div class="in">
-      <div><b class="k">할 일</b>양수(그냥 숫자)로 적습니다. 빼기 부호는 화면이 알아서 처리합니다.</div></div></details>
+      <div><b class="k">할 일</b>로스 숫자를 따로 적는 칸은 없습니다. 실제로 센 수량만 누르면 앱이 「3개 부족」처럼 알아서 셈합니다.</div></div></details>
+    <details class="al"><summary>센 수량이 넘어온 수량보다 많다</summary><div class="in">
+      <div><b class="k">뜻</b>많은 숫자 그대로는 「검수 통과」가 눌리지 않습니다.</div>
+      <div><b class="k">할 일</b>초과분은 맛보기로 씁니다. 넘어온 수량과 같은 숫자를 누른 뒤 「검수 통과」를 누릅니다.</div></div></details>
     <details class="al"><summary>그로스 앱에 회색 「미검수」 로트가 보인다</summary><div class="in">
       <div><b class="k">뜻</b>소분 검수를 아직 안 한 로트라 그로스 앱이 건너뛴 것입니다.</div>
       <div><b class="k">할 일</b>급하면 그대로 출고하고 검수는 나중에 합니다. 그 로트를 넣고 싶으면 「그래도 담기」를 누르고 실물 수량을 세어 확인합니다.</div></div></details>
@@ -1002,11 +1010,12 @@ a.row::after{content:"›";color:var(--accent);font-size:22px;line-height:1}
   <section class="box">
     <h3>이건 정상입니다</h3>
     <ul>
-      <li>통과한 검수는 기록이 남지 않습니다.</li>
+      <li>통과한 LOT은 출고 기록에는 줄이 안 생기고 검수 목록에서만 사라집니다. 「검수 통과」를 안 누르면 그 LOT은 계속 남고, 그로스 앱에 회색 「미검수」로 보입니다.</li>
+      <li>앱을 막 열면 LOT 개수가 잠깐 다르게 보일 수 있습니다. 「재고 새로고침」을 누릅니다.</li>
       <li>앱이 느리거나 안 열리면 <a href="#card-slow">「앱이 느리거나 안 열릴 때」</a> 카드를 봅니다.</li>
     </ul>
   </section>
-  <p class="src">정본: 운영매뉴얼 글 v2.20 · 2-3 · 3부 「로켓그로스 입고 매뉴얼」 &nbsp;|&nbsp; 보는 사람 = 대표 12/23 · 앱에서 누르는 순서는 매뉴얼 글에 없어 아직 안 넣음</p>
+  <p class="src">정본: 운영매뉴얼 글 v2.20 · 2-3 · 3부 「로켓그로스 입고 매뉴얼」 &nbsp;|&nbsp; 보는 사람 = 대표 12/23 · 누르는 순서 = 12/25 앱 화면을 보고 적음 · 초과분 = 대표 12/25</p>
 </article>
 
 <article class="view" id="card-outfix">
@@ -1664,7 +1673,7 @@ mark.fhit{background:var(--amber-tint);color:inherit;border-bottom:2px solid var
 <tr>
 <td data-h="화면"><strong>소분검수 (<code>/erp/repack/</code>)</strong></td>
 <td data-h="언제 여나">소분 후 검수할 때</td>
-<td data-h="요점">통과면 기록 없음. <strong>부족일 때만 기록(로스 수량 입력)</strong></td>
+<td data-h="요점"><strong>누르는 순서 = 상품 → LOT(맨 위 「먼저 확인」부터) → 실제 센 수량(숫자판) → 검수 작업자 → 수량이 같으면 초록 「검수 통과」 · 모자라면 「부족 사유」를 적고 빨간 「로스 기록」.</strong> 「검수 통과」 = 출고 기록에는 줄이 안 생기고 검수 목록에서만 사라짐(안 누르면 그 LOT은 계속 남고 그로스 앱에 회색 「미검수」로 보임) · 「로스 기록」 = 출고 기록에 부족분 한 줄. 로스 숫자를 따로 적는 칸은 없음 — 실제 센 수량만 누르면 앱이 부족분을 셈함. <strong>센 수량이 넘어온 수량보다 많으면 「검수 통과」가 눌리지 않음 → 초과분은 맛보기로 쓰고(대표 12/25), 넘어온 수량과 같은 숫자를 누른 뒤 「검수 통과」.</strong> 작업자를 안 고르면 두 단추 다 안 눌림. (12/25 앱 화면을 보고 적음)</td>
 </tr>
 <tr>
 <td data-h="화면"><strong>발송 (<code>/erp/ship/</code>)</strong></td>
@@ -1673,8 +1682,8 @@ mark.fhit{background:var(--amber-tint);color:inherit;border-bottom:2px solid var
 </tr>
 <tr>
 <td data-h="화면"><strong>로스(파손) 입력</strong></td>
-<td data-h="언제 여나">out·gross·repack 공통</td>
-<td data-h="요점">양수로 입력(부호는 화면이 처리)</td>
+<td data-h="언제 여나">out·gross 앱</td>
+<td data-h="요점">양수로 입력(부호는 화면이 처리) · 소분 앱은 로스 숫자를 따로 적지 않음(위 소분검수 줄)</td>
 </tr>
 </tbody>
 </table>
