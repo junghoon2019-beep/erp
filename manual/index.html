@@ -1418,6 +1418,12 @@ a.row::after{content:"›";color:var(--accent);font-size:22px;line-height:1}
     <details class="al"><summary>08:30 로켓그로스 재고 알림이 없다</summary><div class="in">
       <div class="cmd"><code>tail -3 /root/hankyeol-erp/rginv.log</code><button type="button" class="cp">복사</button></div>
       <div><b class="k">보는 법</b>결과를 클로드에 붙여 넣습니다.</div></div></details>
+    <details class="al"><summary>08:45 📋 「단체주문 아침 확인」이 없다</summary><div class="in">
+      <div class="cmd"><code>grep -a "단체주문 아침 확인\|거절\|Traceback" /root/hankyeol-erp/group.log | tail -n 3</code><button type="button" class="cp">복사</button></div>
+      <div><b class="k">보는 법</b>맨 아래 줄이 오늘 날짜이고 「단체주문 아침 확인」이 있으면 프로그램은 보낸 것입니다. 카카오워크 방을 위로 올려 찾아봅니다. 오늘 날짜 줄이 없거나 「거절」 · 「Traceback」이 보이면 나온 글자를 클로드에 붙여 넣습니다.</div></div></details>
+    <details class="al"><summary>09:05 📦 「오늘 발송분」이 없다</summary><div class="in">
+      <div class="cmd"><code>grep -a "오늘 발송분\|안 받음\|Traceback" /root/hankyeol-erp/ship_auto.log | tail -n 3</code><button type="button" class="cp">복사</button></div>
+      <div><b class="k">보는 법</b>맨 아래 줄이 오늘 날짜이고 「오늘 발송분」이 있으면 프로그램은 보낸 것입니다. 카카오워크 방을 위로 올려 찾아봅니다. 오늘 날짜 줄이 없거나 「안 받음」 · 「Traceback」이 보이면 나온 글자를 클로드에 붙여 넣습니다.</div></div></details>
     <details class="al"><summary>판매자센터에는 취소 · 반품 요청이 있는데 🚨 알림이 없었다</summary><div class="in">
       <div class="cmd"><code>tail -5 /root/hankyeol-erp/claimw.log</code><button type="button" class="cp">복사</button></div>
       <div><b class="k">보는 법</b>매시 25분 줄이 없으면 클로드에 알립니다.</div></div></details>
