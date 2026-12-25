@@ -141,7 +141,7 @@ a.row::after{content:"›";color:var(--accent);font-size:22px;line-height:1}
     <li><a class="row" href="#card-today" data-k="발송취합 오늘 발송분 택배 발송 앱 준비표">오늘 나갈 물량을 볼 때</a></li>
     <li><a class="row" href="#card-17" data-k="17시 예약 송장 라벨 ★ 별표 출력 보관함 예약 발송판">평일 17시 송장을 출력할 때 (★표시 읽는 법)</a></li>
     <li><a class="row" href="#card-weekend" data-k="주말 저녁 런 명령 휴무일 쉬는 날 미리 뽑기 예약 선접수 SHIP_FORCE 명절">주말·쉬는 날에 미리 뽑을 때</a></li>
-    <li><a class="row" href="#card-quick" data-k="퀵 방문수령 픽업 발송처리">퀵·방문수령 주문일 때</a></li>
+    <li><a class="row" href="#card-quick" data-k="퀵 방문수령 픽업 발송처리 판매자센터 발주 발송관리 배송방법">퀵·방문수령 주문일 때</a></li>
     <li><a class="row" href="#card-cancel" data-k="취소 반품 교환 박스 빼기 우체국 취소 송장 폐기">고객이 취소했을 때</a></li>
     <li><a class="row" href="#card-multi" data-k="받는 사람 여러 명 다중 수취인 혼합 송장변환기">받는 사람이 여러 명인 주문일 때</a></li>
     <li><a class="row" href="#card-holiday" data-k="휴무일 쉬는 날 SHIP_HOLIDAYS SD_SKIP_DATES 명절 공휴일 준비표 휴일 목록">쉬는 날을 넣을 때</a></li>
@@ -695,8 +695,9 @@ a.row::after{content:"›";color:var(--accent);font-size:22px;line-height:1}
   <section class="view" style="gap:8px">
     <h3 style="font-size:16px">상황별로 보기</h3>
     <details class="al"><summary>발송처리는 어디서 하나</summary><div class="in">
-      <div><b class="k">순서</b>스마트스토어 판매자센터 → 배송준비 → 그 주문 체크 → 발송처리.</div>
-      <div><b class="k">참고</b>배송준비에 안 보이면 신규주문 · 배송중도 봅니다. 이 경로는 대표 기억대로 적은 것이라 화면과 다를 수 있습니다.</div></div></details>
+      <div><b class="k">순서</b>스마트스토어 판매자센터 → 왼쪽 메뉴 「판매관리」 → 「발주(주문)확인/발송관리」 → 목록에서 그 주문 앞 네모 칸 체크 → 그 줄 「배송방법」 칸에서 실제로 보낸 방법(퀵서비스 · 방문수령 · 직접전달)을 고름 → 목록 바로 위나 맨 아래의 「발송처리」.</div>
+      <div><b class="k">참고</b>퀵서비스 · 방문수령을 고르면 송장번호 칸은 잠깁니다(적지 않습니다). 「배송방법」 칸만 바꿔서는 처리되지 않고 「발송처리」를 눌러야 끝납니다.</div>
+      <div><b class="k">안 보이면</b>목록에 그 주문이 안 보이면 같은 메뉴의 「주문통합검색」에서 주문상태를 봅니다.</div></div></details>
     <details class="al"><summary>송장이 안 나왔다</summary><div class="in">
       <div><b class="k">뜻</b>상품표에 그 상품 줄이 없습니다. 🚨 「접수 안 된 주문」 알림에 「퀵 송장 못 뽑음」으로 옵니다.</div>
       <div><b class="k">할 일</b>상품표에 그 줄을 넣으면 다음 실행 때 송장이 자동으로 나옵니다. <a href="#card-noship">「송장이 안 나왔을 때」</a> 카드를 봅니다.</div></div></details>
@@ -719,7 +720,7 @@ a.row::after{content:"›";color:var(--accent);font-size:22px;line-height:1}
       <li>발송처리는 프로그램이 대신 하지 않습니다.</li>
     </ul>
   </section>
-  <p class="src">정본: 운영매뉴얼 글 v2.20 · 2-2 · 2-3 · 2-9 &nbsp;|&nbsp; 발송처리 경로 = 대표 12/22(화면 확인 전)</p>
+  <p class="src">정본: 운영매뉴얼 글 v2.20 · 2-2 · 2-3 · 2-9 &nbsp;|&nbsp; 발송처리 경로 = 판매자센터 화면 캡처로 봄(2026-12-25 · 발송처리 단추는 안 누름) · 송장번호 칸 잠김 = 대표 12/25</p>
 </article>
 
 <article class="view" id="card-cancel">
@@ -1522,7 +1523,7 @@ mark.fhit{background:var(--amber-tint);color:inherit;border-bottom:2px solid var
 <tr>
 <td data-h="채널"><strong>퀵 · 방문수령</strong></td>
 <td data-h="처리 방식">🤖 잡이 <strong>송장(우체국 접수)까지 발급</strong>(송장 맨 위 <code>★퀵★(M/D)</code>·<code>★방문수령★(M/D)</code>). 채널 역등록은 안 함. <strong>들어온 그때 송장을 뽑고 다시 안 뽑는다 — 평일 17시 📦 알림의 "예약 건"·"취소 확인" 대상이 아니다</strong>(코드 확인 10/6) → 미리 뽑아 둔 퀵·방문 송장의 취소는 종전대로 판매자센터에서 확인. 🟡 "퀵 주문이 들어왔어요 — 요청일 M/D" 알림 · <strong>v1.41부터 요청일이 발송취합 "■ 방문/퀵 준비분"에도 적힌다</strong>(2-3b). <strong>상품표에 없는 상품이면 송장이 안 나오고 🚨 "접수 안 된 주문" 알림에 "퀵 송장 못 뽑음"으로 온다 → 상품표에 넣으면 다음 런에 송장 자동</strong>(v1.39 · 옛 방식은 3번 실패하면 포기했음)</td>
-<td data-h="내가 하는 일">고객 안내·CS는 수동. 안 쓴 송장은 폐기. <strong>퀵 픽업, 고객이 가져간 즉시 발송처리(굿서비스 점수 영향)</strong></td>
+<td data-h="내가 하는 일">고객 안내·CS는 수동. 안 쓴 송장은 폐기. <strong>퀵 픽업, 고객이 가져간 즉시 발송처리(굿서비스 점수 영향)</strong> — <strong>발송처리 자리</strong> = 스마트스토어 판매자센터 → 왼쪽 메뉴 「판매관리」 → 「발주(주문)확인/발송관리」 → 그 주문 앞 네모 칸 체크 → 그 줄 「배송방법」 칸에서 실제로 보낸 방법(퀵서비스 · 방문수령 · 직접전달)을 고름 → 목록 바로 위나 맨 아래의 「발송처리」. 퀵서비스 · 방문수령을 고르면 송장번호 칸은 잠긴다(대표 12/25). 「배송방법」 칸만 바꿔서는 처리되지 않고 「발송처리」를 눌러야 끝난다. 목록에 그 주문이 안 보이면 같은 메뉴의 「주문통합검색」에서 주문상태를 본다(화면 캡처로 확인 12/25 · 발송처리 단추는 안 누름)</td>
 </tr>
 <tr>
 <td data-h="채널"><strong>단체·전화·오프라인 주문(네이버 밖 결제)</strong></td>
