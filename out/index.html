@@ -132,6 +132,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="출고 OUT">
+<script>
+  try{ if(localStorage.getItem('erp_theme') === 'light') document.documentElement.setAttribute('data-theme','light'); }catch(e){}
+</script>
 <style>
   /* ===== 현장용 디자인 원칙 =====
      - 장갑 낀 손/추운 창고 고려: 버튼·글씨 크게, 터치 영역 넉넉히
@@ -145,7 +148,30 @@
     --urgent:#ff5d5d; --urgent-bg:#3a1717;
     --warn:#ffb84d; --warn-bg:#3a2d12;
     --safe:#4db5ff; --safe-bg:#13283a;
+    --on-acc:#04220f; --fb-sub:#ffb3b3; --safe-ln:#2f5a6e; --safe-tx:#bfe6ff;
+    --q1:#12432a; --q2:#1f7d48; --q-tx:#eafff2; --q-sub:#bfe8cf; --tint:#12432a; --tint-sub:#bfe8cf;
+    --m1:#123a43; --m2:#1f6d7d; --m-ln:#2f7f8f; --m-sub:#bfe4ec; --pop-tx:#ffe9c4; --pop-b:#fff; --strip:#0f1b14;
   }
+  :root[data-theme="light"]{
+    --bg:#eef2ef; --card:#f5f8f6; --card2:#ffffff;
+    --line:#cbd7cf; --txt:#12201a; --dim:#4d6356;
+    --accent:#0a7a43; --accent-d:#3f9c6b;
+    --urgent:#c42222; --urgent-bg:#fde6e6;
+    --warn:#855600; --warn-bg:#fff0cc;
+    --safe:#0d5f96; --safe-bg:#e2f0fb;
+    --on-acc:#ffffff; --fb-sub:#a51c1c; --safe-ln:#9cc4dd; --safe-tx:#0b4f7a;
+    --q1:#0b7a42; --q2:#085c32; --q-tx:#ffffff; --q-sub:#dff7ea; --tint:#def5e8; --tint-sub:#2c6a47;
+    --m1:#0f6f80; --m2:#0b5563; --m-ln:#0b5563; --m-sub:#dcf3f7; --pop-tx:#5c3b00; --pop-b:#1a1200;
+  }
+  /* 아이폰 홈 화면 앱은 시계 · 배터리 글자가 늘 흰색 → 밝은 화면일 때 그 자리만 어둡게 */
+  :root[data-theme="light"] body::before{content:""; position:fixed; top:0; left:0; right:0; z-index:200;
+    height:env(safe-area-inset-top); background:var(--strip)}
+  /* 밝은 화면 / 어두운 화면 버튼 (폰앱 공통 · localStorage 'erp_theme') */
+  .th{flex:none; width:46px; height:46px; border-radius:12px; border:1px solid var(--line); padding:0; margin:0;
+      background:transparent; color:var(--dim); font-size:11.5px; font-weight:700; font-family:inherit; line-height:1.25; cursor:pointer}
+  .th i{display:block; font-style:normal; font-size:17px; line-height:1.1}
+  .top > div:not(.back){ flex:1; min-width:0; }
+  .top .th{ margin-left:auto; }
   body{
     font-family:'Apple SD Gothic Neo','Malgun Gothic',-apple-system,sans-serif;
     background:var(--bg); color:var(--txt);
@@ -214,7 +240,7 @@
   .lot .stock{ font-size:14px; color:var(--dim); }
   .lot .stock b{ font-size:24px; color:var(--accent); font-weight:800; }
   .fifo-tag{
-    display:inline-block; background:var(--accent); color:#04220f;
+    display:inline-block; background:var(--accent); color:var(--on-acc);
     font-size:12px; font-weight:800; padding:3px 10px; border-radius:8px; margin-bottom:10px;
   }
   .just-tag{
@@ -252,7 +278,7 @@
   }
   .btn{
     width:100%; border:none; border-radius:18px; padding:22px;
-    font-size:21px; font-weight:800; cursor:pointer; color:#04220f;
+    font-size:21px; font-weight:800; cursor:pointer; color:var(--on-acc);
     background:var(--accent); transition:transform .08s, opacity .15s;
   }
   .btn:active{ transform:scale(0.98); }
@@ -261,7 +287,7 @@
   /* 완료 토스트 */
   .toast{
     position:fixed; left:50%; top:40%;
-    transform:translateX(-50%); background:var(--accent); color:#04220f;
+    transform:translateX(-50%); background:var(--accent); color:var(--on-acc);
     padding:24px 30px; border-radius:20px; font-size:20px; font-weight:800;
     opacity:0; pointer-events:none; transition:opacity .25s, transform .25s; z-index:50;
     text-align:center; box-shadow:0 12px 40px rgba(0,0,0,.5);
@@ -292,7 +318,7 @@
   .failband{ background:var(--urgent-bg); border:2px solid var(--urgent); color:var(--urgent); border-radius:14px;
     padding:12px 14px; margin:0 0 14px; font-size:14.5px; font-weight:800; line-height:1.5;
     display:flex; align-items:center; justify-content:space-between; gap:10px; }
-  .failband .fb-sub{ display:block; font-size:12.5px; font-weight:600; color:#ffb3b3; margin-top:4px; }
+  .failband .fb-sub{ display:block; font-size:12.5px; font-weight:600; color:var(--fb-sub); margin-top:4px; }
   .failband .fb-btn{ flex:none; background:var(--urgent); color:#fff; border:none; border-radius:10px;
     padding:10px 12px; font-size:14px; font-weight:800; cursor:pointer; white-space:nowrap; }
   .failband .fb-btn:disabled{ opacity:.6; }
@@ -316,10 +342,10 @@
   .worker-select.unset{ color:var(--warn); border-color:var(--warn); }
   .worker-hint{ font-size:13.5px; color:var(--warn); margin-top:10px; font-weight:600; }
   /* 유통기한 표시 — 수량 화면 */
-  .exp-notice{ background:var(--safe-bg); border:2px solid #2f5a6e; border-radius:16px;
+  .exp-notice{ background:var(--safe-bg); border:2px solid var(--safe-ln); border-radius:16px;
     padding:16px; margin-bottom:18px; text-align:left; }
   .exp-notice .en-label{ font-size:13px; color:var(--safe); font-weight:700; letter-spacing:.3px; }
-  .exp-notice .en-date{ font-size:26px; font-weight:800; color:#bfe6ff; margin-top:4px; }
+  .exp-notice .en-date{ font-size:26px; font-weight:800; color:var(--safe-tx); margin-top:4px; }
   .exp-notice .en-sub{ font-size:13px; color:var(--dim); margin-top:4px; font-weight:600; }
   /* 물류로스 입력칸 — 수량 화면 (선택사항, 깨짐·불량 시에만) */
   .loss-box{ background:var(--card2); border:2px solid var(--line); border-radius:16px;
@@ -335,13 +361,13 @@
   .loss-input.has{ border-color:var(--warn); color:var(--warn); }
   .loss-unit{ flex:none; white-space:nowrap; font-size:16px; font-weight:700; color:var(--dim); }
   /* ===== [v3] QUICK 출고 ===== */
-  .quick-btn{ width:100%; background:linear-gradient(135deg,#12432a,#1f7d48); color:#eafff2;
+  .quick-btn{ width:100%; background:linear-gradient(135deg,var(--q1),var(--q2)); color:var(--q-tx);
     border:2px solid var(--accent-d); border-radius:18px; padding:18px 20px; margin:0 0 16px;
     font-size:19px; font-weight:800; cursor:pointer; text-align:left;
     display:flex; align-items:center; justify-content:space-between; gap:10px;
     transition:transform .08s; }
   .quick-btn:active{ transform:scale(0.98); }
-  .quick-btn .qb-sub{ font-size:12.5px; color:#bfe8cf; font-weight:600; margin-top:4px; }
+  .quick-btn .qb-sub{ font-size:12.5px; color:var(--q-sub); font-weight:600; margin-top:4px; }
   .quick-btn .qb-arrow{ font-size:28px; flex:none; }
   .qrow{ background:var(--card2); border:2px solid var(--line); border-radius:14px;
     padding:12px 14px; margin-bottom:9px; display:flex; align-items:center; gap:10px; }
@@ -364,17 +390,17 @@
   .sum-row.zero{ opacity:0.38; }
   .short-note{ background:var(--warn-bg); color:var(--warn); font-size:13.5px; font-weight:700;
     padding:12px 14px; border-radius:12px; margin-bottom:14px; line-height:1.55; }
-  .quick-banner{ background:#12432a; border:2px solid var(--accent-d); border-radius:14px;
+  .quick-banner{ background:var(--tint); border:2px solid var(--accent-d); border-radius:14px;
     padding:12px 16px; margin:0 0 14px; }
   .quick-banner .qb-step{ font-size:12.5px; color:var(--accent); font-weight:800; letter-spacing:.3px; }
   .quick-banner .qb-main{ font-size:18px; font-weight:800; margin-top:3px; }
   .quick-banner.done{ border-color:var(--safe); background:var(--safe-bg); }
   .quick-banner.done .qb-step{ color:var(--safe); }
   /* [v3.5] 현장용 — '지금 나갈 물량 없습니다' 큰 한 줄 */
-  .allclear{ background:#12432a; border:2px solid var(--accent-d); border-radius:16px;
+  .allclear{ background:var(--tint); border:2px solid var(--accent-d); border-radius:16px;
     padding:26px 16px; margin:0 0 14px; text-align:center; }
   .allclear .ac-main{ font-size:25px; font-weight:800; color:var(--accent); line-height:1.35; }
-  .allclear .ac-sub{ font-size:13.5px; color:#bfe8cf; font-weight:600; margin-top:8px; }
+  .allclear .ac-sub{ font-size:13.5px; color:var(--tint-sub); font-weight:600; margin-top:8px; }
   /* [v3.5] 현장용 — '지금 뺄 물량' 제목 */
   .worktitle{ font-size:19px; font-weight:800; color:var(--txt); margin:2px 0 12px; }
   /* [v3.5] 접기 버튼 (계산 과정) — 눈에 띄지 않게. 현장이 누를 것이 아니다. */
@@ -399,13 +425,13 @@
     padding:13px 10px; font-size:15.5px; font-weight:800; color:var(--txt); cursor:pointer;
     transition:transform .06s, border-color .12s; }
   .why-chip:active{ transform:scale(0.97); }
-  .why-chip.on{ border-color:var(--accent); color:var(--accent); background:#12432a; }
+  .why-chip.on{ border-color:var(--accent); color:var(--accent); background:var(--tint); }
   .why-etc{ width:100%; height:50px; margin-top:10px; border-radius:12px; background:var(--card);
     border:2px solid var(--warn); color:var(--txt); font-size:16px; font-weight:700; padding:0 14px; }
   .why-etc:focus{ outline:none; border-color:var(--accent); }
   .why-hint{ font-size:13px; color:var(--warn); margin-top:9px; font-weight:600; }
   /* [v3.1] 오늘 발송분 불러오기 버튼 */
-  .today-btn{ width:100%; background:var(--safe-bg); color:#bfe6ff; border:2px solid #2f5a6e;
+  .today-btn{ width:100%; background:var(--safe-bg); color:var(--safe-tx); border:2px solid var(--safe-ln);
     border-radius:14px; padding:15px 16px; margin:0 0 12px; font-size:16.5px; font-weight:800;
     cursor:pointer; transition:transform .08s; }
   .today-btn:active{ transform:scale(0.98); }
@@ -416,10 +442,10 @@
   .pop-box{ width:100%; max-width:420px; background:var(--warn-bg); border:3px solid var(--warn);
     border-radius:20px; padding:24px 20px 20px; box-shadow:0 16px 50px rgba(0,0,0,.6); }
   .pop-title{ font-size:22px; font-weight:800; color:var(--warn); line-height:1.4; }
-  .pop-body{ font-size:16.5px; font-weight:600; color:#ffe9c4; line-height:1.65; margin:14px 0 20px; }
-  .pop-body b{ color:#fff; }
+  .pop-body{ font-size:16.5px; font-weight:600; color:var(--pop-tx); line-height:1.65; margin:14px 0 20px; }
+  .pop-body b{ color:var(--pop-b); }
   .pop-go{ width:100%; border:none; border-radius:16px; padding:20px 10px; font-size:20px; font-weight:800;
-    background:var(--accent); color:#04220f; cursor:pointer; margin-bottom:10px; }
+    background:var(--accent); color:var(--on-acc); cursor:pointer; margin-bottom:10px; }
   .pop-ok{ width:100%; background:transparent; color:var(--warn); border:2px solid var(--warn);
     border-radius:14px; padding:13px 10px; font-size:16px; font-weight:800; cursor:pointer; }
 </style>
@@ -431,6 +457,7 @@
       <h1 id="title">에너지바 출고</h1>
       <div class="sub" id="sub">상품을 선택하세요</div>
     </div>
+    <button class="th" id="th" type="button" onclick="toggleTheme()"></button>
   </div>
   <div class="steps">
     <div class="s on" id="st1"></div>
@@ -823,9 +850,9 @@ function renderProducts(){
       </span>
       <span class="qb-arrow">›</span>
     </button>`;
-  h+=`<button class="quick-btn" style="background:linear-gradient(135deg,#123a43,#1f6d7d);border-color:#2f7f8f;" onclick="goQuick('manual')">
+  h+=`<button class="quick-btn" style="background:linear-gradient(135deg,var(--m1),var(--m2));border-color:var(--m-ln);" onclick="goQuick('manual')">
       <span>🧮 수동 출고
-        <div class="qb-sub" style="color:#bfe4ec">서비스·샘플·신규채널 주문 — 수량을 직접 넣습니다</div>
+        <div class="qb-sub" style="color:var(--m-sub)">서비스·샘플·신규채널 주문 — 수량을 직접 넣습니다</div>
       </span>
       <span class="qb-arrow">›</span>
     </button>`;
@@ -1130,7 +1157,7 @@ function pendingListHTML(){
       ? `<label style="display:flex;align-items:center;gap:8px;flex:none;"><input type="checkbox" style="width:26px;height:26px;" ${pickIds[e.id]?'checked':''} onchange="togglePick('${(e.id||'').replace(/'/g,'')}')"></label>`
       : '';
     // 한 주문 = 한 칸. 위 줄 = 날짜·수취인·채널·키, 아래 줄 = 품목(길어도 줄바꿈이 어색하지 않게 세로 배치).
-    h+=`<div class="sum-row" style="display:flex;align-items:flex-start;gap:10px;${pickIds[e.id]?'background:#12432a;margin:0 -16px;padding-left:16px;padding-right:16px;':''}">
+    h+=`<div class="sum-row" style="display:flex;align-items:flex-start;gap:10px;${pickIds[e.id]?'background:var(--tint);margin:0 -16px;padding-left:16px;padding-right:16px;':''}">
       ${chk}
       <div style="flex:1;min-width:0;">
       <div class="sname" style="font-size:15px;">${fmtMD(e.date)} · ${e.name||'(수취인 없음)'} <span class="sstock" style="display:inline;">· ${e.ch||''} · ${e.key||''}</span></div>
@@ -1976,6 +2003,25 @@ function stepBack(){
 }
 window.addEventListener('popstate', ()=>{ stepBack(); });
 $('back').onclick=()=>{ history.back(); };  // 시스템 뒤로가기와 같은 경로로 처리
+/* [2026-12-27] 밝은 화면 / 어두운 화면 버튼을 넣음 — 색만 바뀜. 출고 기록 · 도장 · 계산은 그대로. */
+/* ── 밝은 화면 / 어두운 화면 (폰앱 공통) ─────────────────────────
+   고른 화면은 폰이 기억한다(localStorage 'erp_theme' = light / dark). 발송 · 출고 · 소분 · 그로스 · CS 앱이
+   같은 이름을 써서 한 앱에서 고르면 다른 앱도 따른다. 안 고르면 예전처럼 어두운 화면. */
+function isLight(){ return document.documentElement.getAttribute('data-theme') === 'light'; }
+function drawTheme(){
+  const b = document.getElementById('th'); if(!b) return;
+  const on = isLight();   // 버튼에는 「누르면 바뀔 화면」을 적는다
+  b.innerHTML = on ? '<i>☾</i>어둡게' : '<i>☀\uFE0E</i>밝게';
+  b.setAttribute('aria-label', on ? '어두운 화면으로 바꾸기' : '밝은 화면으로 바꾸기');
+}
+function toggleTheme(){
+  const next = isLight() ? 'dark' : 'light';
+  if(next === 'light') document.documentElement.setAttribute('data-theme','light');
+  else document.documentElement.removeAttribute('data-theme');
+  try{ localStorage.setItem('erp_theme', next); }catch(e){}   // 저장이 막힌 폰이면 이번에만 바뀐다
+  drawTheme();
+}
+drawTheme();
 render();
 loadFromSheet();   // 페이지 켜질 때 시트에서 작업자+LOT재고+오늘날짜+구성표 받아오기(실패해도 기본값으로 동작)
 </script>
