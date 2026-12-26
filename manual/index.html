@@ -837,7 +837,7 @@ a.row::after{content:"›";color:var(--accent);font-size:22px;line-height:1}
     <h3>지금 할 일</h3>
     <ol>
       <li>먼저 <b>쉬고 난 뒤 첫 영업일</b>이 언제인지 셉니다. 저녁에 미리 뽑는 송장과 예약 송장의 기준일이 그날로 넘어갑니다.</li>
-      <li>클로드 채팅에 <b>「M/D 발송 휴무」</b>라고 말합니다. 서버에 붙여 넣을 명령 한 줄을 받습니다.</li>
+      <li>아래 <b>「대표가 서버에서 할 때」</b>의 명령에서 날짜만 바꿔 서버에 붙여 넣습니다. 서버에 못 들어가면 클로드 채팅에 <b>「M/D 발송 휴무」</b>라고 말합니다.</li>
       <li>그 날짜의 발송일 옵션이 <b>이미 열려 있으면</b> 「옵션에서 빼는 날」에도 넣습니다. 영업일로 15일 안이면 열려 있습니다.</li>
       <li><b>준비표의 휴일 목록</b>에도 같은 날짜를 넣습니다. 발송 앱의 「쉬는 날」 표시가 따라옵니다.</li>
     </ol>
@@ -872,7 +872,14 @@ a.row::after{content:"›";color:var(--accent);font-size:22px;line-height:1}
 
   <details class="box more">
     <summary>대표가 서버에서 할 때</summary>
-    <p>클로드가 준 명령 한 줄을 서버에 붙여 넣고, 나온 결과 줄을 확인합니다. 설정 파일을 먼저 따로 보관해 두는 것까지 그 명령에 들어 있습니다.</p>
+    <p>아래 명령에서 <b>D= 뒤의 YYYY-MM-DD만</b> 쉬는 날짜로 바꿔(2027-03-02 모양) 서버에 붙여 넣습니다. 설정 파일을 먼저 따로 보관해 두는 것까지 이 명령에 들어 있습니다.</p>
+    <div class="cmd"><code>K=SHIP_HOLIDAYS; D=YYYY-MM-DD; F=/root/hankyeol-keys/ship.env; [[ $D =~ ^20[0-9][0-9]-[01][0-9]-[0-3][0-9]$ ]] &amp;&amp; ! grep -q "^$K=.*$D" $F &amp;&amp; cp -p $F $F.bak_$(date +%Y%m%d_%H%M%S) &amp;&amp; sed -i "/^$K=/ s/\$/,$D/" $F &amp;&amp; grep "^$K=" $F | tr ',' '\n' | tail -n 2 &amp;&amp; echo "OK $K $D" || echo "STOP - not changed or already there"</code><button type="button" class="cp">복사</button></div>
+    <p><b>된 것:</b> 맨 끝 날짜 두 개와 「OK SHIP_HOLIDAYS 날짜」 줄이 나옵니다. <b>「STOP」</b>이 나오면 아무것도 안 바뀐 것입니다(날짜를 안 바꿨거나, 모양이 틀렸거나, 이미 들어 있음).</p>
+    <p>옵션에서 빼는 날에도 넣을 때(맨 앞 이름만 다른 같은 명령):</p>
+    <div class="cmd"><code>K=SD_SKIP_DATES; D=YYYY-MM-DD; F=/root/hankyeol-keys/ship.env; [[ $D =~ ^20[0-9][0-9]-[01][0-9]-[0-3][0-9]$ ]] &amp;&amp; ! grep -q "^$K=.*$D" $F &amp;&amp; cp -p $F $F.bak_$(date +%Y%m%d_%H%M%S) &amp;&amp; sed -i "/^$K=/ s/\$/,$D/" $F &amp;&amp; grep "^$K=" $F | tr ',' '\n' | tail -n 2 &amp;&amp; echo "OK $K $D" || echo "STOP - not changed or already there"</code><button type="button" class="cp">복사</button></div>
+    <p>방금 넣은 날짜를 잘못 넣었을 때(맨 끝 날짜만 뺍니다 · 옵션에서 빼는 날이면 맨 앞을 K=SD_SKIP_DATES로):</p>
+    <div class="cmd"><code>K=SHIP_HOLIDAYS; D=YYYY-MM-DD; F=/root/hankyeol-keys/ship.env; sed -i "/^$K=/ s/,$D\$//" $F &amp;&amp; grep "^$K=" $F | tr ',' '\n' | tail -n 2</code><button type="button" class="cp">복사</button></div>
+    <p>쉬는 날 당일 송장 로그에는 「휴무일(날짜) — 잡 종료」 줄이 찍힙니다. 발송은 되는 날을 넣으면 그날 송장이 안 뽑히니 넣지 않습니다.</p>
     <p>설정 이름: 쉬는 날 = <code style="font-family:var(--mono);font-size:13px">SHIP_HOLIDAYS</code> · 옵션에서 빼는 날 = <code style="font-family:var(--mono);font-size:13px">SD_SKIP_DATES</code></p>
     <p>옵션에서 빼는 날을 넣은 뒤에는 연습 실행으로 지워질 날짜를 먼저 확인합니다.</p>
   </details>
