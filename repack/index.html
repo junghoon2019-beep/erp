@@ -10,6 +10,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="소분 IN">
+<script>
+  try{ if(localStorage.getItem('erp_theme') === 'light') document.documentElement.setAttribute('data-theme','light'); }catch(e){}
+</script>
 <style>
   :root{
     --bg:#11151c; --panel:#171c25; --card:#1c2330; --card2:#232c3b;
@@ -19,7 +22,28 @@
     --warn:#e0a93b; --warn-bg:#332912;
     --urgent:#ff6a6a; --urgent-bg:#3a1a1d;
     --short:#ff8a3d; --short-bg:#39230f;
+    --on-ok:#06281a; --on-urgent:#3a0d0f; --strip:#11151c;
   }
+  :root[data-theme="light"]{
+    --bg:#f3f5f8; --panel:#ffffff; --card:#ffffff; --card2:#e9edf3;
+    --txt:#141a23; --dim:#566172; --line:#cfd6e0;
+    --accent:#1a5fcc; --accent2:#e1ecfd;
+    --ok:#0b7a45; --ok-bg:#def5e8;
+    --warn:#865600; --warn-bg:#fff0cc;
+    --urgent:#c42222; --urgent-bg:#fde6e6;
+    --short:#b34700; --short-bg:#ffe8d6;
+    --on-ok:#ffffff; --on-urgent:#ffffff;
+  }
+  /* 아이폰 홈 화면 앱은 시계 · 배터리 글자가 늘 흰색 → 밝은 화면일 때 그 자리만 어둡게 */
+  :root[data-theme="light"] body::before{content:""; position:fixed; top:0; left:0; right:0; z-index:200;
+    height:env(safe-area-inset-top); background:var(--strip)}
+  /* 밝은 화면 / 어두운 화면 버튼 (폰앱 공통 · localStorage 'erp_theme') */
+  .th{flex:none; width:46px; height:46px; border-radius:12px; border:1px solid var(--line); padding:0; margin:0;
+      background:transparent; color:var(--dim); font-size:11.5px; font-weight:700; font-family:inherit; line-height:1.25; cursor:pointer}
+  .th i{display:block; font-style:normal; font-size:17px; line-height:1.1}
+  header{ position:relative; }
+  header .th{ position:absolute; top:12px; right:14px; }
+  .hsub{ padding-right:52px; }
   *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html,body{ margin:0; padding:0; background:var(--bg); color:var(--txt);
     font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
@@ -148,8 +172,8 @@
     padding:17px; cursor:pointer; font-family:inherit; }
   .btn:active{ transform:scale(.99); }
   .btn-ghost{ background:var(--card2); color:var(--dim); flex:0 0 96px; border:1px solid var(--line); }
-  .btn-pass{ background:var(--ok); color:#06281a; }
-  .btn-rec{ background:var(--urgent); color:#3a0d0f; }
+  .btn-pass{ background:var(--ok); color:var(--on-ok); }
+  .btn-rec{ background:var(--urgent); color:var(--on-urgent); }
   .btn:disabled{ opacity:.4; }
 
   /* 토스트 */
@@ -166,6 +190,7 @@
 <div class="wrap">
   <header>
     <div class="htitle">소분 검수<span class="badge">물류팀1</span></div>
+    <button class="th" id="th" type="button" onclick="toggleTheme()"></button>
     <div class="hsub">생산에서 넘어온 LOT을 세어 확인하세요</div>
   </header>
 
@@ -532,7 +557,27 @@ function stepBack(){
 }
 window.addEventListener('popstate', ()=>{ stepBack(); });
 
+/* [2026-12-27] 밝은 화면 / 어두운 화면 버튼을 넣음 — 색만 바뀜. 검수 · 기록은 그대로. */
+/* ── 밝은 화면 / 어두운 화면 (폰앱 공통) ─────────────────────────
+   고른 화면은 폰이 기억한다(localStorage 'erp_theme' = light / dark). 발송 · 출고 · 소분 · 그로스 · CS 앱이
+   같은 이름을 써서 한 앱에서 고르면 다른 앱도 따른다. 안 고르면 예전처럼 어두운 화면. */
+function isLight(){ return document.documentElement.getAttribute('data-theme') === 'light'; }
+function drawTheme(){
+  const b = document.getElementById('th'); if(!b) return;
+  const on = isLight();   // 버튼에는 「누르면 바뀔 화면」을 적는다
+  b.innerHTML = on ? '<i>☾</i>어둡게' : '<i>☀\uFE0E</i>밝게';
+  b.setAttribute('aria-label', on ? '어두운 화면으로 바꾸기' : '밝은 화면으로 바꾸기');
+}
+function toggleTheme(){
+  const next = isLight() ? 'dark' : 'light';
+  if(next === 'light') document.documentElement.setAttribute('data-theme','light');
+  else document.documentElement.removeAttribute('data-theme');
+  try{ localStorage.setItem('erp_theme', next); }catch(e){}   // 저장이 막힌 폰이면 이번에만 바뀐다
+  drawTheme();
+}
+
 /* ---------- 시작 ---------- */
+drawTheme();
 loadFromSheet();
 render();
 </script>
