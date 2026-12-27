@@ -191,7 +191,7 @@
   <header>
     <div class="htitle">소분 검수<span class="badge">물류팀1</span></div>
     <button class="th" id="th" type="button" onclick="toggleTheme()"></button>
-    <div class="hsub">생산에서 넘어온 LOT을 세어 확인하세요</div>
+    <div class="hsub">생산에서 넘어온 LOT(만든 날짜)을 세어 확인하세요</div>
   </header>
 
   <div class="steps">
@@ -297,9 +297,9 @@ function lotsOf(code){
              .sort((a,b)=>(a.days||0)-(b.days||0));   // 유통기한 임박순
 }
 function badge(days){
-  if(days<40) return ['urgent','임박 D-'+days];
-  if(days<60) return ['warn','D-'+days];
-  return ['ok','D-'+days];
+  if(days<40) return ['urgent','임박 · '+days+'일 남음'];
+  if(days<60) return ['warn',days+'일 남음'];
+  return ['ok',days+'일 남음'];
 }
 
 /* ---------- 렌더 ---------- */
@@ -336,7 +336,7 @@ function renderLots(){
     <button class="btn" style="background:var(--card2);color:var(--dim);" onclick="goProducts()">${prodName(curProduct)} 검수 끝</button>`;
 
   const list=lotsOf(curProduct);
-  let h=`<div class="hint">${prodName(curProduct)} · 유통기한 임박순입니다. <b style="color:var(--accent)">맨 위부터</b> 확인하세요.</div>`;
+  let h=`<div class="hint">${prodName(curProduct)} · 유통기한이 가까운 순서입니다. <b style="color:var(--accent)">맨 위부터</b> 확인하세요.</div>`;
   if(!list.length){ h+='<div class="hint">표시할 LOT이 없습니다. 새로고침해 보세요.</div>'; $('main').innerHTML=h; return; }
 
   list.forEach((l,i)=>{
