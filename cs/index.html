@@ -16,6 +16,7 @@
   · v1.1: 채널+성함 기준(대표 결정) — 성함 필수 · 주문번호는 당기기·미루기만 필수 · 로그에서 주문 후보 자동 조회
   · v1.1.1: [? 사용법] 안내 화면 · 아이폰 상단 여백(safe-area) 수정
   · v1.1.2 (2026-12-27 · 목록 [069]): 밝은 화면 / 어두운 화면 버튼 — 색만 바뀜. 접수 · 완료 · 취소는 그대로.
+  · v1.1.3 (2026-12-27 · 목록 [074]): 화면 글자를 쉬운 말로(잡 · 런 → 송장 프로그램 · 매시 5분) + 제목 아래 설명 한 줄. 동작은 그대로.
   ────────────────────────────────────────────
   · 화면 2개: [오늘 할 일] 체크리스트 · [＋ 접수] 입력
   · 원천 = 마스터 'CS장부' 탭 (송장자동화_잡 v1.23+ 이 매 런 읽는 탭 — 열 구조 불변)
@@ -126,6 +127,7 @@
   .recent{margin-top:14px}
   .toast{position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:var(--toastbg); color:var(--toasttx); font-weight:800; padding:12px 18px; border-radius:12px; box-shadow:0 6px 20px rgba(0,0,0,.4); z-index:9; display:none; max-width:92vw; text-align:center}
   small{color:var(--dim)}
+  .h2sub{font-size:12.5px; color:var(--dim); line-height:1.5; margin:-2px 2px 8px}
 </style>
 </head>
 <body>
@@ -140,7 +142,7 @@
     <div class="hrow2"><div class="hupd" id="hupd">불러오는 중…</div><button class="th" id="th" type="button" onclick="toggleTheme()"></button></div>
     <div class="tabs">
       <button id="tab-todo" class="on" onclick="showTab('todo')">오늘 할 일</button>
-      <button id="tab-add" onclick="showTab('add')">＋ 접수</button>
+      <button id="tab-add" onclick="showTab('add')">＋ 요청 적기</button>
     </div>
   </header>
 
@@ -157,24 +159,25 @@
         <div class="hint" id="h-name"></div>
         <div class="cands" id="cands"></div>
       </div>
-      <div class="f"><label>유형 <b>*</b></label><div class="chips" id="c-type"></div></div>
-      <div class="f" id="f-order"><label id="l-order">주문번호 <small>(선택 — 위 후보를 누르면 자동)</small></label>
-        <input type="text" id="i-order" placeholder="후보가 없으면 직접 붙여넣기" inputmode="numeric" autocomplete="off">
+      <div class="f"><label>요청 종류 <b>*</b></label><div class="chips" id="c-type"></div>
+        <div class="hint">당기기 = 발송일을 앞당김 · 미루기 = 발송일을 늦춤</div></div>
+      <div class="f" id="f-order"><label id="l-order">주문번호 <small>(안 적어도 됨 — 위에 뜬 주문을 누르면 저절로 들어가요)</small></label>
+        <input type="text" id="i-order" placeholder="위에 주문이 안 뜨면 직접 붙여넣기" inputmode="numeric" autocomplete="off">
         <div class="dupwarn" id="dup"></div>
       </div>
       <div class="f" id="f-new">
-        <label id="l-new">새값 <b>*</b></label>
+        <label id="l-new">바꿀 내용 <b>*</b></label>
         <input type="date" id="i-newdate" style="display:none">
         <input type="text" id="i-newtext" placeholder="예: 핑크 → 블루 / 새 주소 / 요청 내용" style="display:none">
         <div class="hint" id="h-new"></div>
       </div>
-      <div class="f"><label>원래값 <small>(선택)</small></label>
+      <div class="f"><label>원래 내용 <small>(안 적어도 됨)</small></label>
         <input type="text" id="i-old" placeholder="예: 2026-09-02 / 핑크" autocomplete="off"></div>
-      <div class="f"><label>요청경로</label><div class="chips" id="c-via"></div>
+      <div class="f"><label>요청 받은 방법</label><div class="chips" id="c-via"></div>
         <div class="hint" id="h-via"></div></div>
-      <div class="f"><label>증빙 링크 <small>(캡처 드라이브 링크 · 나중에 시트에서 넣어도 됨)</small></label>
+      <div class="f"><label>증빙 캡처 주소 <small>(캡처를 올린 드라이브 주소 · 안 적어도 됨 · 나중에 시트에서 넣어도 됨)</small></label>
         <input type="text" id="i-proof" placeholder="https://drive.google.com/…" inputmode="url" autocomplete="off"></div>
-      <div class="f"><label>입력자 <b>*</b></label><div class="chips" id="c-who"></div></div>
+      <div class="f"><label>적는 사람 <b>*</b></label><div class="chips" id="c-who"></div></div>
       <button class="b-save" id="b-save" onclick="save()">장부에 적기</button>
     </div>
     <div class="recent" id="recent"></div>
@@ -184,31 +187,31 @@
 <div class="ov" id="ov" onclick="if(event.target===this)this.classList.remove('on')">
   <div class="ovc">
     <h3>📝 이 앱은 뭐예요?</h3>
-    <p>고객 요청(발송일 변경·옵션 변경·포장 요청 등)을 <b>한 줄로 적어 두는 공책</b>이에요. 적어 두면 <b>서버 로봇(잡)</b>이 매시간 읽어서 <b>발송일 변경은 알아서 처리</b>하고, 나머지는 아침 알림 "★ 오늘 처리할 CS n건"으로 알려줘요.</p>
+    <p>고객 요청(발송일 변경·옵션 변경·포장 요청 등)을 <b>한 줄로 적어 두는 공책</b>이에요. 적어 두면 <b>서버의 송장 프로그램</b>이 매시간 읽어서 <b>발송일 변경은 알아서 처리</b>하고, 나머지는 아침 알림 "오늘 처리할 고객 요청 n건"으로 알려줘요.</p>
 
-    <h3>＋ 접수 — 요청 받은 그 자리에서 (10초)</h3>
+    <h3>＋ 요청 적기 — 요청 받은 그 자리에서 (10초)</h3>
     <ul>
-      <li><b>채널</b> 톡 → <b>고객 성함</b> 입력 → 아래에 그 고객의 최근 주문이 카드로 뜨면 <b>해당 주문을 톡</b>(주문번호 자동).</li>
-      <li><b>유형</b> 톡 → <b>새값</b> 입력(날짜 변경은 달력, 그 외는 "쇼핑백 2개"처럼 짧게) → <b>입력자</b> 톡 → [장부에 적기].</li>
-      <li>주문번호는 <b>당기기·미루기만 필수</b>예요(로봇이 그 번호로 상자를 찾음). 카드가 안 뜨면(주문 직후 1시간 안) 톡톡에서 확인해 직접 붙여넣기.</li>
+      <li><b>채널</b>(주문한 곳)을 누르고 → <b>고객 성함</b>을 적으면 → 아래에 그 고객의 최근 주문이 뜹니다. <b>맞는 주문을 누르세요</b>(주문번호가 저절로 들어가요).</li>
+      <li><b>요청 종류</b>를 누르고 → <b>바꿀 내용</b>을 적고(날짜 변경은 달력, 그 밖에는 "쇼핑백 2개"처럼 짧게) → <b>적는 사람</b>을 누르고 → [장부에 적기].</li>
+      <li>주문번호는 <b>당기기·미루기(발송일 앞당기기 · 늦추기)에만 꼭 필요</b>해요(송장 프로그램이 그 번호로 주문을 찾음). 주문이 안 뜨면(주문 직후 1시간 안) 톡톡에서 확인해 직접 붙여넣으세요.</li>
       <li>전화로 받은 요청은 통화 직후 <b>확인 문자 1통</b> 보내고 그 화면을 캡처해 두세요(증빙).</li>
     </ul>
 
     <h3>오늘 할 일 — 체크리스트</h3>
     <ul>
-      <li>사람이 처리하는 건(옵션·주소·포장·수량·재발송·기타): 처리하고 <b>[✓ 처리 완료]</b>.</li>
-      <li>날짜 변경 건은 <b>🔒 잠금</b>으로 보여요 — 로봇이 그 날짜까지 붙잡았다가 아침에 자동 발송해요. 날짜가 지나면 [✓ 발송 확인·완료]가 열립니다. <b>날짜 전에 완료하면 로봇이 손을 놓아버려서</b> 막아 둔 거예요.</li>
-      <li>고객이 요청을 물렸으면 <b>[취소]</b> — 날짜 건은 원래 날짜로 돌아가요.</li>
+      <li>사람이 직접 처리하는 요청(옵션·주소·포장·수량·재발송·기타): 처리한 뒤 <b>[✓ 처리 완료]</b>를 누르세요.</li>
+      <li>발송일을 바꾼 주문은 <b>🔒 잠금</b>으로 보여요 — 송장 프로그램이 그 날짜까지 기다렸다가 아침에 자동 발송해요. 그 날짜가 되면 [✓ 발송 확인·완료]가 열립니다. <b>그 전에 완료하면 프로그램이 그 주문을 더 챙기지 않아서</b> 막아 둔 거예요.</li>
+      <li>고객이 요청을 거두었으면 <b>[취소]</b> — 발송일을 바꾼 주문은 원래 발송일로 돌아가요.</li>
     </ul>
 
     <h3>미루기를 적으면 생기는 일 (놀라지 마세요)</h3>
-    <p>옛 기한 다음날 판매자센터에 <b>빨간 표시 + 2점 1회</b>가 뜨는데 정상이에요. 고객에겐 "시스템상 지연 알림이 갈 수 있다"고 안내하면 됩니다. 매월 1일 로봇이 지난달 미루기 건을 모아 알려주면 대표가 이의신청해요.</p>
+    <p>원래 기한 다음 날 판매자센터에 <b>빨간 표시 + 2점 1회</b>가 뜨는데 정상이에요. 고객에겐 "시스템상 지연 알림이 갈 수 있다"고 안내하면 됩니다. 매월 1일 송장 프로그램이 지난달에 미룬 주문을 모아 알려 주면 대표가 이의신청해요.</p>
 
     <h3>화면이 이상하면</h3>
     <ul>
       <li>목록이 옛날 것 같으면 <b>[새로고침]</b> 또는 앱을 완전히 껐다 켜기.</li>
       <li>"지금 못 불러왔어요"는 잠깐 통신 문제 — 마지막 내용은 그대로 보여요.</li>
-      <li>같은 고객 재요청은 <b>새로 한 줄 더</b> 적으면 돼요(아래 줄이 우선).</li>
+      <li>같은 고객이 또 바꿔 달라고 하면 <b>새로 한 줄 더</b> 적으면 돼요(나중에 적은 줄이 우선).</li>
     </ul>
     <button class="x" onclick="document.getElementById('ov').classList.remove('on')">닫기</button>
   </div>
@@ -271,7 +274,7 @@ function render(){
   const c = classify();
   $('badge').textContent = c.todo.length;
   $('badge').className = 'badge' + (c.todo.length ? '' : ' zero');
-  $('hupd').innerHTML = md(d.nowDate) + '(' + wd(d.nowDate) + ') · 갱신 <b>' + esc(d.nowHM) + '</b> · 열린 건 ' + (c.todo.length + c.later.length);
+  $('hupd').innerHTML = md(d.nowDate) + '(' + wd(d.nowDate) + ') · <b>' + esc(d.nowHM) + '</b>에 불러옴 · 안 끝난 요청 ' + (c.todo.length + c.later.length) + '건';
   renderTodo(c);
   renderForm();
   renderRecent();
@@ -293,18 +296,18 @@ function itemHTML(r, c){
   if(r.via) sub.push(esc(r.via));
   if(r.who) sub.push(esc(r.who));
   if(r.at) sub.push('접수 ' + esc(r.at));
-  if(r.status === '반영') sub.push('<span style="color:var(--ok)">잡 반영됨</span>');
-  else if(isDate) sub.push('<span style="color:var(--warn)">잡 반영 대기(다음 정시 런)</span>');
-  if(r.proof) sub.push('<a href="' + esc(r.proof) + '" target="_blank" rel="noopener">증빙</a>');
+  if(r.status === '반영') sub.push('<span style="color:var(--ok)">송장 프로그램에 반영됨</span>');
+  else if(isDate) sub.push('<span style="color:var(--warn)">아직 반영 전 (매시 5분쯤 반영)</span>');
+  if(r.proof) sub.push('<a href="' + esc(r.proof) + '" target="_blank" rel="noopener">증빙 캡처 보기</a>');
   if(r.memo) sub.push('<span>' + esc(r.memo) + '</span>');
 
   let act = '';
   const locked = isDate && r.newv > c.today;
   if(locked){
-    act = '<div class="lockmsg">🔒 ' + md(r.newv) + '(' + wd(r.newv) + ') 아침 잡이 자동 발송 — 그때까지 완료 잠금</div>' +
+    act = '<div class="lockmsg">🔒 ' + md(r.newv) + '(' + wd(r.newv) + ') 발송으로 송장 프로그램이 알아서 처리 — 그날까지 [완료]는 잠겨 있어요</div>' +
           '<button class="b-cancel" onclick="done(' + r.row + ',\'취소\')">요청 취소</button>';
   } else if(isDate){
-    act = '<div class="lockmsg today">📦 ' + (r.newv === c.today ? '오늘' : md(r.newv)) + ' 자동 발송분 — 발송취합·송장 확인 후 완료</div>' +
+    act = '<div class="lockmsg today">📦 ' + (r.newv === c.today ? '오늘' : md(r.newv)) + ' 자동으로 나가는 주문 — 발송취합(발송 앱)이나 송장에서 확인한 뒤 완료를 눌러 주세요</div>' +
           '<button class="b-done" onclick="done(' + r.row + ',\'완료\')">✓ 발송 확인·완료</button>' +
           '<button class="b-cancel" onclick="done(' + r.row + ',\'취소\')">취소</button>';
   } else {
@@ -319,13 +322,13 @@ function itemHTML(r, c){
 }
 
 function renderTodo(c){
-  let h = '<h2>★ 오늘 처리할 CS ' + c.todo.length + '건</h2><div class="list">';
+  let h = '<h2>★ 오늘 처리할 고객 요청 ' + c.todo.length + '건</h2><div class="h2sub">요청대로 처리한 뒤 [✓ 처리 완료]를 누르면 이 목록에서 사라져요.</div><div class="list">';
   if(c.todo.length) c.todo.forEach(r => h += itemHTML(r, c));
-  else h += '<div class="empty">오늘 처리할 CS가 없습니다 🙂</div>';
+  else h += '<div class="empty">오늘 처리할 고객 요청이 없습니다 🙂</div>';
   h += '</div>';
-  h += '<h2>예정 (잡이 붙잡고 있는 날짜 변경) ' + c.later.length + '건</h2><div class="list">';
+  h += '<h2>🔒 발송일을 바꿔 둔 주문 ' + c.later.length + '건</h2><div class="h2sub">송장 프로그램이 새 발송일에 맞춰 알아서 보내요. 그날까지는 할 일이 없어요.</div><div class="list">';
   if(c.later.length) c.later.forEach(r => h += itemHTML(r, c));
-  else h += '<div class="empty">예정된 날짜 변경 없음</div>';
+  else h += '<div class="empty">발송일을 바꿔 둔 주문 없음</div>';
   h += '</div>';
   $('pane-todo').innerHTML = h;
 }
@@ -337,10 +340,10 @@ function done(row, status){
   const label = r.ch + ' ' + (r.rcv || r.order) + ' · ' + r.type;
   const q = status === '완료'
     ? (label + '\n처리 완료로 표시할까요?')
-    : (label + '\n이 요청을 취소할까요?' + (DATE_TYPES[r.type] ? '\n(취소하면 잡이 원래 날짜로 돌아갑니다)' : ''));
+    : (label + '\n이 요청을 취소할까요?' + (DATE_TYPES[r.type] ? '\n(취소하면 원래 발송일로 돌아갑니다)' : ''));
   if(!confirm(q)) return;
   let note = '';
-  if(status === '취소'){ note = prompt('취소 사유 한 줄(선택)', '') || ''; }
+  if(status === '취소'){ note = prompt('취소한 까닭 한 줄 (안 적어도 됨)', '') || ''; }
   post({ op:'done', row:row, order:r.order, status:status, who:F.who, note:note })
     .then(j => { toast(status + ' 처리됨'); load(true); })
     .catch(e => setErr(esc(e.message)));
@@ -382,7 +385,7 @@ function lookupNow(){
 function renderCands(){
   const h = LOOK.hits;
   if(!h.length){ $('cands').innerHTML=''; $('h-name').textContent = '최근 45일 로그에 이 성함 주문이 없어요 — 주문 직후(1시간 안)면 아직 안 보일 수 있음. 주문번호를 직접 넣어도 됩니다.'; return; }
-  $('h-name').textContent = '이 고객 주문 ' + h.length + '건 — 해당 주문을 누르세요(주문번호 자동)';
+  $('h-name').textContent = '이 고객 주문 ' + h.length + '건 — 맞는 주문을 누르세요(주문번호가 저절로 들어가요)';
   $('cands').innerHTML = h.map((x, i) => '<button class="cand' + (LOOK.picked===x.key?' on':'') + '" onclick="pickCand(' + i + ')">' +
     esc(x.at.slice(5,10).replace('-','/')) + ' · ' + esc(tidyItems(x.items)) + '<small>' + esc(x.status) + ' · ' + esc(x.key) + '</small></button>').join('');
 }
@@ -406,21 +409,21 @@ function renderForm(){
   const L = DATA.lists;
   chips('c-ch', L.ch, 'ch'); chips('c-type', L.type, 'type'); chips('c-via', L.via, 'via'); chips('c-who', L.who, 'who');
   const isDate = !!DATE_TYPES[F.type];
-  $('l-order').innerHTML = isDate ? '주문번호 <b>*</b> <small>(당기기·미루기는 필수 — 잡이 이 번호로 주문을 찾음)</small>' : '주문번호 <small>(선택 — 위 후보를 누르면 자동)</small>';
+  $('l-order').innerHTML = isDate ? '주문번호 <b>*</b> <small>(당기기·미루기는 꼭 필요 — 송장 프로그램이 이 번호로 주문을 찾아요)</small>' : '주문번호 <small>(안 적어도 됨 — 위에 뜬 주문을 누르면 저절로 들어가요)</small>';
   $('i-newdate').style.display = isDate ? '' : 'none';
   $('i-newtext').style.display = (!isDate && F.type) ? '' : 'none';
-  $('l-new').innerHTML = isDate ? '새 발송일 <b>*</b>' : '새값(무엇으로) <b>*</b>';
-  $('h-new').textContent = !F.type ? '유형을 먼저 고르세요.' :
-    (F.type === '당기기' ? '더 이른 날짜. 잡이 그 날짜에 자동 발송(페널티 없음).' :
-     F.type === '미루기' ? '더 늦은 날짜. 잡이 그 날짜까지 붙잡았다가 자동 발송. 옛 기한 다음날 판매자센터 빨간 표시·2점 1회 = 정상.' :
-     '사람이 처리하는 건 — 아침 알림 "오늘 처리할 CS"에 뜹니다.');
-  $('h-via').textContent = F.via === '전화' ? '전화는 기록이 없어요 → 통화 직후 확인 문자 1통 보내고 그 화면을 캡처해 증빙으로.' : '';
+  $('l-new').innerHTML = isDate ? '새 발송일 <b>*</b>' : '바꿀 내용 (무엇으로 바꾸나요) <b>*</b>';
+  $('h-new').textContent = !F.type ? '요청 종류를 먼저 고르세요.' :
+    (F.type === '당기기' ? '더 이른 날짜를 고르세요. 송장 프로그램이 그 날짜에 맞춰 자동 발송해요(불이익 없음).' :
+     F.type === '미루기' ? '더 늦은 날짜를 고르세요. 송장 프로그램이 그 날짜까지 기다렸다가 자동 발송해요. 원래 기한 다음 날 판매자센터에 빨간 표시 · 2점 1회가 뜨는 것은 정상이에요.' :
+     '사람이 직접 처리하는 요청이에요 — 아침 알림 "오늘 처리할 고객 요청"에 뜹니다.');
+  $('h-via').textContent = F.via === '전화' ? '전화는 기록이 없어요 → 통화 직후 확인 문자 1통 보내고 그 화면을 캡처해 두세요(증빙).' : '';
 }
 function checkDup(){
   const o = $('i-order').value.trim();
   if(!o || !DATA){ $('dup').textContent=''; return; }
   const n = DATA.rows.filter(r => r.order === o && OPEN[r.status] && (!F.ch || r.ch === F.ch)).length;
-  $('dup').textContent = n ? ('⚠ 이 주문에 아직 안 끝난 CS가 ' + n + '건 있어요 — 재변경이면 그대로 저장(아래 줄이 우선).') : '';
+  $('dup').textContent = n ? ('⚠ 이 주문에 아직 안 끝난 요청이 ' + n + '건 있어요 — 또 바꾸는 것이면 그대로 저장하세요(나중에 적은 줄이 우선).') : '';
 }
 $('i-order').addEventListener('input', checkDup);
 
@@ -432,11 +435,11 @@ function save(){
   const newv = isDate ? $('i-newdate').value.trim() : $('i-newtext').value.trim();
   if(!F.ch) return setErr('채널을 고르세요.');
   if(name.length < 2) return setErr('고객 성함을 넣으세요.');
-  if(!F.type) return setErr('유형을 고르세요.');
-  if(isDate && !order) return setErr('당기기·미루기는 주문번호가 필요해요 — 위 후보를 누르거나 톡톡에서 확인해 붙여넣으세요.');
+  if(!F.type) return setErr('요청 종류를 고르세요.');
+  if(isDate && !order) return setErr('당기기·미루기는 주문번호가 필요해요 — 위에 뜬 주문을 누르거나 톡톡에서 확인해 붙여넣으세요.');
   if(isDate && !/^\d{4}-\d{2}-\d{2}$/.test(newv)) return setErr('새 발송일을 달력에서 고르세요.');
-  if(!isDate && !newv) return setErr('새값(무엇으로 바꾸는지)을 적으세요.');
-  if(!F.who) return setErr('입력자를 고르세요.');
+  if(!isDate && !newv) return setErr('바꿀 내용(무엇으로 바꾸는지)을 적으세요.');
+  if(!F.who) return setErr('적는 사람을 고르세요.');
   if(isDate && newv < DATA.nowDate && !confirm(newv + '는 이미 지난 날짜예요. 그래도 저장할까요?')) return;
   setErr('');
   $('b-save').disabled = true;
@@ -445,7 +448,7 @@ function save(){
     .then(j => {
       toast('장부에 적었어요 (' + j.row + '행)');
       setMsg('✅ ' + esc(F.ch) + ' ' + esc(name) + (order ? ' (' + esc(order) + ')' : '') + ' · ' + esc(F.type) + ' → ' + esc(newv) + ' 저장됨. ' +
-        (isDate ? '다음 정시 런(매시 :05)부터 잡이 반영합니다.' : '아침 알림 "오늘 처리할 CS"에 뜹니다.'));
+        (isDate ? '매시 5분쯤 송장 프로그램이 읽어서 반영해요.' : '아침 알림 "오늘 처리할 고객 요청"에 뜹니다.'));
       $('i-order').value=''; $('i-name').value=''; $('i-newdate').value=''; $('i-newtext').value=''; $('i-old').value=''; $('i-proof').value='';
       F.type=''; F.via=''; $('dup').textContent=''; $('cands').innerHTML=''; $('h-name').textContent=''; LOOK.hits=[]; LOOK.picked='';
       load(true);
