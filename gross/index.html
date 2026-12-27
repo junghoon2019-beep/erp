@@ -331,9 +331,9 @@ function toggleLot(lot){
 }
 function lotTagsHTML(p){
   if(p.skip){
-    return `<div class="skip-tag">${p.excl?'뺀 LOT':'미검수 · 소분 검수 전'}</div>`;
+    return `<div class="skip-tag">${p.excl?'뺀 LOT':'검수 전 · 소분 앱에서 아직 안 셈'}</div>`;
   }
-  return `${p.forced?`<div class="yday-tag">⚠ 미검수 · 수량 확인 필요</div>`:''}${p.take>0?`<button type="button" class="lot-btn" onclick="toggleLot('${p.lot}')">빼기</button>`:''}`;
+  return `${p.forced?`<div class="yday-tag">⚠ 검수 전 · 수량 확인 필요</div>`:''}${p.take>0?`<button type="button" class="lot-btn" onclick="toggleLot('${p.lot}')">빼기</button>`:''}`;
 }
 function skipBoxHTML(p){
   return `<div class="lot-qty-box"><button type="button" class="lot-btn add" onclick="toggleLot('${p.lot}')">${p.excl?'다시 넣기':'그래도 담기'}</button></div>`;
@@ -462,7 +462,7 @@ function updateAvailSingle(){
   const total=availTotal(state.code);
   const ydSum=uninspTotal(state.code);
   const a=document.getElementById('availTxt'); if(a){a.textContent=total+'개';a.style.color=state.qty>total?'var(--warn)':'var(--text)';}
-  const h=document.getElementById('ydHint'); if(h) h.textContent= ydSum>0? `(미검수 ${ydSum}개는 빼고 계산)`:'';
+  const h=document.getElementById('ydHint'); if(h) h.textContent= ydSum>0? `(검수 전인 ${ydSum}개는 빼고 계산)`:'';
 }
 function bumpSet(d){state.sets=Math.max(0,state.sets+d);document.getElementById('setInput').value=state.sets;updateMix();}
 function onSetInput(el){let v=parseInt(el.value.replace(/[^0-9]/g,''))||0;state.sets=v;updateMix();}
@@ -531,7 +531,7 @@ function renderRecSingle(){
   picks.forEach(p=>{if(state.edits[p.lot]!=null)p.take=state.edits[p.lot];});
   document.getElementById('recArea').innerHTML=`
     <div class="rec-head"><div class="rec-title">${state.name} 추천 LOT</div><div class="rec-target">목표 ${state.qty}개</div></div>
-    <div class="rec-rule">최근 생산분부터 차례로 · 미검수 LOT은 건너뜀(「그래도 담기」로 넣을 수 있음)${INSPECTED?'':' · ⚠ 검수 목록을 못 받아 전부 검수된 것으로 보고 추천함(재고 새로고침)'}</div>
+    <div class="rec-rule">최근에 만든 것부터 차례로 · 검수 전인 LOT은 건너뜀(「그래도 담기」로 넣을 수 있음)${INSPECTED?'':' · ⚠ 검수 목록을 못 받아 전부 검수된 것으로 보고 추천함(재고 새로고침)'}</div>
     ${picks.map(p=>lotCardHTML(p,'sg-inp')).join('')||'<div class="lot-card"><div class="lot-main">LOT 없음</div></div>'}
     <div class="rec-foot"><div class="rec-sum"><span>선택 합계</span><span id="sumTxt"></span></div></div>
     <div id="expNotice"></div>
@@ -578,7 +578,7 @@ function renderRecMix(){
   const baseName=(PRODUCTS.find(p=>reachLeft(p.code,perKind)===baseLeft)||{}).name||'';
   let html=`<div class="rec-head"><div class="rec-title">MIX 40개입 추천 LOT</div>
       <div class="rec-target">${state.sets}세트 · 종류별 ${perKind}개</div></div>
-    <div class="rec-rule">기준 <b style="color:var(--pill-tx)">${baseName}</b>의 소비기한에 맞춰 5종을 가까운 LOT끼리 묶음 · 미검수 LOT은 건너뜀${INSPECTED?'':' · ⚠ 검수 목록을 못 받아 전부 검수된 것으로 보고 추천함(재고 새로고침)'}</div>`;
+    <div class="rec-rule">기준 <b style="color:var(--pill-tx)">${baseName}</b>의 소비기한에 맞춰 5종을 가까운 LOT끼리 묶음 · 검수 전인 LOT은 건너뜀${INSPECTED?'':' · ⚠ 검수 목록을 못 받아 전부 검수된 것으로 보고 추천함(재고 새로고침)'}</div>`;
   PRODUCTS.forEach((p,ki)=>{
     const {picks}=recommendMixKind(p.code,perKind,baseLeft);
     picks.forEach(x=>{const e=getMixEdit(ki);if(e[x.lot]!=null)x.take=e[x.lot];});
@@ -662,7 +662,7 @@ function renderExpNotice(used,elId){
   const ne=nearestExp(used);
   if(!ne){el.innerHTML='';return;}
   el.innerHTML=`<div class="exp-notice"><div class="en-label">📦 로켓그로스 입고생성용 유통기한</div>
-    <div class="en-date">${ne.exp}</div><div class="en-sub">선택 LOT 중 가장 임박 · 남은 ${ne.left}일 (LOT ${ne.lot})</div></div>`;
+    <div class="en-date">${ne.exp}</div><div class="en-sub">고른 LOT 가운데 가장 이른 날짜 · ${ne.left}일 남음 (LOT ${ne.lot})</div></div>`;
 }
 
 // ===== 실제 시트 전송 =====
