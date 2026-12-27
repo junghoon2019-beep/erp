@@ -297,7 +297,7 @@ a.row::after{content:"›";color:var(--accent);font-size:22px;line-height:1}
       <li>수량을 넣습니다(단추나 직접 입력).
         <div class="shot"><img src="rg/ga02.jpg" alt="출고 수량 입력 화면과 추천 받기 단추" loading="lazy" onclick="this.classList.toggle('z')"></div></li>
       <li>앱이 꺼낼 로트와 수량을 알려 줍니다(검수 끝난 최근 생산분부터). 화면을 보며 그대로 꺼냅니다.
-        <ul><li><b>왜 최근 생산분부터인가:</b> 로켓그로스는 창고에 두고 팔기 때문에 소비기한이 임박하면 회송됩니다. (일반출고 앱은 반대로 임박한 것부터가 맞습니다.)</li><li><b>회색 「미검수」 로트:</b> 소분 검수를 아직 안 한 로트라 앱이 건너뜁니다. 급하면 그대로 출고하고 검수는 나중에 합니다. 넣고 싶으면 「그래도 담기」를 누르고 실물 수량을 세어 확인합니다.</li><li><b>「빼기」:</b> 그 로트를 빼고 다음 로트로 다시 채웁니다. 되돌리려면 「다시 넣기」.</li><li><b>주의:</b> 「빼기」나 「그래도 담기」를 누르면 손으로 고친 숫자가 지워집니다. 단추를 먼저 누르고 숫자는 나중에 고칩니다.</li><li><b>MIX 40개입:</b> 5종의 소비기한이 서로 가깝게 묶여 나옵니다. 쿠팡 윙에는 초록 상자의 날짜를 넣습니다.</li></ul>
+        <ul><li><b>왜 최근 생산분부터인가:</b> 로켓그로스는 창고에 두고 팔기 때문에 소비기한이 임박하면 회송됩니다. (일반출고 앱은 반대로 임박한 것부터가 맞습니다.)</li><li><b>회색 「검수 전」 로트(옛 글자 「미검수」):</b> 소분 검수를 아직 안 한 로트라 앱이 건너뜁니다. 급하면 그대로 출고하고 검수는 나중에 합니다. 넣고 싶으면 「그래도 담기」를 누르고 실물 수량을 세어 확인합니다.</li><li><b>「빼기」:</b> 그 로트를 빼고 다음 로트로 다시 채웁니다. 되돌리려면 「다시 넣기」.</li><li><b>주의:</b> 「빼기」나 「그래도 담기」를 누르면 손으로 고친 숫자가 지워집니다. 단추를 먼저 누르고 숫자는 나중에 고칩니다.</li><li><b>MIX 40개입:</b> 5종의 소비기한이 서로 가깝게 묶여 나옵니다. 쿠팡 윙에는 초록 상자의 날짜를 넣습니다.</li></ul>
         <div class="shot"><img src="rg/ga03.jpg" alt="추천 로트 목록, 입고생성용 유통기한, 작업자 선택, 출고 입력 완료" loading="lazy" onclick="this.classList.toggle('z')"></div></li>
       <li>꺼낸 수량이 화면과 맞는지 확인합니다. 다르면 화면의 숫자를 고칩니다.</li>
       <li>초록 상자의 날짜를 적어 둡니다. 쿠팡 윙에서 입고를 잡을 때 넣는 소비기한입니다.</li>
@@ -584,22 +584,22 @@ a.row::after{content:"›";color:var(--accent);font-size:22px;line-height:1}
     <h3>지금 할 일</h3>
     <ol>
       <li>폰에서 <b>발송 앱</b>을 엽니다. 맨 위 한 줄 <b>「오늘 n · 방문·퀵 n · 예약 n」</b>을 봅니다. 누르면 그 자리로 갑니다.</li>
-      <li>맨 위에 파란 <b>📝 CS 요청</b> 카드가 있으면 포장 전에 먼저 읽습니다.</li>
+      <li>맨 위에 파란 <b>📝 고객 요청</b> 카드가 있으면 포장 전에 먼저 읽습니다.</li>
       <li>숫자가 옛것 같으면 <b>↻</b>를 누릅니다.</li>
     </ol>
   </section>
 
   <section class="view" style="gap:8px">
     <h3 style="font-size:16px">화면별로 보기</h3>
-    <details class="al"><summary>📝 CS 요청 카드</summary><div class="in">
-      <div><b class="k">뜻</b>쇼핑백 · 메시지 · 날짜 변경 같은 고객 요청입니다.</div>
+    <details class="al"><summary>📝 고객 요청 카드</summary><div class="in">
+      <div><b class="k">뜻</b>쇼핑백 · 메시지 · 날짜 변경처럼 고객이 따로 부탁한 것입니다. (옛 글자 「CS 요청」)</div>
       <div><b class="k">할 일</b>포장 전에 먼저 읽습니다. 처리했으면 CS 앱에서 [✓ 처리 완료]를 누릅니다. 발송 앱에서는 못 지웁니다.</div></div></details>
-    <details class="al"><summary>익일 발송분</summary><div class="in">
-      <div><b class="k">뜻</b>이미 송장이 나온 주문입니다.</div>
+    <details class="al"><summary>다음 영업일 발송분</summary><div class="in">
+      <div><b class="k">뜻</b>저녁에 미리 접수해서 이미 송장이 나온 주문입니다. (옛 글자 「익일 발송분」)</div>
       <div><b class="k">할 일</b>오늘 집하에 실어도 되고 내일 보내도 됩니다.</div></div></details>
-    <details class="al"><summary>⚠ 수동 처리 대기 n건</summary><div class="in">
-      <div><b class="k">뜻</b>0이 정상입니다. 있으면 그날 온 🚨 알림과 짝입니다.</div>
-      <div><b class="k">할 일</b>그 🚨 알림대로 사람이 처리합니다. 처리되면 다음 실행 때 사라집니다.</div></div></details>
+    <details class="al"><summary>⚠ 직접 처리해야 하는 주문 n건</summary><div class="in">
+      <div><b class="k">뜻</b>송장이 저절로 나오지 않은 주문입니다. 0건이 정상입니다. 있으면 그날 온 🚨 알림과 짝입니다. (옛 글자 「수동 처리 대기」)</div>
+      <div><b class="k">할 일</b>현장에서 보면 대표나 실장에게 알립니다. 대표 · 실장은 그 🚨 알림대로 직접 처리합니다. 처리되면 다음 실행 때 사라집니다.</div></div></details>
     <details class="al"><summary>예약 날짜 줄 끝의 「📝CS n」</summary><div class="in">
       <div><b class="k">뜻</b>고객 요청으로 그 날짜로 옮겨 온 건수입니다.</div>
       <div><b class="k">할 일</b>송장의 ★날짜와 다르면 이 줄의 날짜가 정답입니다.</div></div></details>
@@ -632,7 +632,7 @@ a.row::after{content:"›";color:var(--accent);font-size:22px;line-height:1}
 <article class="view" id="card-17">
   <a class="back" href="#home">‹ 처음으로</a>
   <h2>평일 17시 송장을 출력할 때 (★표시 읽는 법)</h2>
-  <p class="who">보는 사람: 현장(물류) · 실장 &nbsp;|&nbsp; 어디서: 물류 PC 옆</p>
+  <p class="who">보는 사람: 물류 근무자 · 실장 (송장 출력은 물류 근무자) &nbsp;|&nbsp; 어디서: 물류 PC 옆</p>
 
   <section class="box do">
     <h3>지금 할 일</h3>
@@ -1033,7 +1033,7 @@ a.row::after{content:"›";color:var(--accent);font-size:22px;line-height:1}
     <details class="al"><summary>센 수량이 넘어온 수량보다 많다</summary><div class="in">
       <div><b class="k">뜻</b>많은 숫자 그대로는 「검수 통과」가 눌리지 않습니다.</div>
       <div><b class="k">할 일</b>초과분은 맛보기로 씁니다. 넘어온 수량과 같은 숫자를 누른 뒤 「검수 통과」를 누릅니다.</div></div></details>
-    <details class="al"><summary>그로스 앱에 회색 「미검수」 로트가 보인다</summary><div class="in">
+    <details class="al"><summary>그로스 앱에 회색 「검수 전」 로트가 보인다</summary><div class="in">
       <div><b class="k">뜻</b>소분 검수를 아직 안 한 로트라 그로스 앱이 건너뛴 것입니다.</div>
       <div><b class="k">할 일</b>급하면 그대로 출고하고 검수는 나중에 합니다. 그 로트를 넣고 싶으면 「그래도 담기」를 누르고 실물 수량을 세어 확인합니다.</div></div></details>
   </section>
@@ -1041,7 +1041,7 @@ a.row::after{content:"›";color:var(--accent);font-size:22px;line-height:1}
   <section class="box">
     <h3>이건 정상입니다</h3>
     <ul>
-      <li>통과한 LOT은 출고 기록에는 줄이 안 생기고 검수 목록에서만 사라집니다. 「검수 통과」를 안 누르면 그 LOT은 계속 남고, 그로스 앱에 회색 「미검수」로 보입니다.</li>
+      <li>통과한 LOT은 출고 기록에는 줄이 안 생기고 검수 목록에서만 사라집니다. 「검수 통과」를 안 누르면 그 LOT은 계속 남고, 그로스 앱에 회색 「검수 전」으로 보입니다.</li>
       <li>앱을 막 열면 LOT 개수가 잠깐 다르게 보일 수 있습니다. 「재고 새로고침」을 누릅니다.</li>
       <li>앱이 느리거나 안 열리면 <a href="#card-slow">「앱이 느리거나 안 열릴 때」</a> 카드를 봅니다.</li>
     </ul>
@@ -1119,7 +1119,7 @@ a.row::after{content:"›";color:var(--accent);font-size:22px;line-height:1}
     <div class="cmd"><code>testRecentOrders</code><button type="button" class="cp">복사</button></div>
     <div class="cmd"><code>seedSoakAll</code><button type="button" class="cp">복사</button></div>
     <p>09:05가 지났으면 새 주문까지 도장이 찍히므로 실행하지 말고 클로드와 같이 합니다.</p>
-    <p><b>앱에 「미매핑」 경고가 떴을 때</b> — 마스터의 「QUICK_매핑」 탭에 줄을 넣습니다. 에너지바가 든 상품은 한 줄, 아니면 B열을 빈칸으로 둔 줄입니다.</p>
+    <p><b>앱에 「앱이 아직 모르는 상품」 경고가 떴을 때</b>(옛 글자 「미매핑」) — 현장에서 보면 대표님께 알립니다. 대표는 마스터의 「QUICK_매핑」 탭에 줄을 넣습니다. 에너지바가 든 상품은 한 줄, 아니면 B열을 빈칸으로 둔 줄입니다.</p>
     <p><b>앱 첫 화면에 「⚠ 일부 못 읽음」이 떴을 때</b> — 클로드에 알립니다.</p>
   </details>
   <p class="src">정본: 운영매뉴얼 글 v2.20 · 2-3 「출고 앱 — 이 상황이면」 · 3부 「에너지바 재고·물류 시트 + 폰앱」 &nbsp;|&nbsp; 보는 사람 = 대표 12/23</p>
@@ -1235,9 +1235,9 @@ a.row::after{content:"›";color:var(--accent);font-size:22px;line-height:1}
   <section class="box do">
     <h3>지금 할 일</h3>
     <ol>
-      <li>CS 앱에서 <b>채널</b>을 누르고 <b>고객 성함</b>을 넣습니다.</li>
+      <li>CS 앱에서 <b>「＋ 요청 적기」</b>를 누르고, <b>채널</b>을 누른 뒤 <b>고객 성함</b>을 넣습니다.</li>
       <li>최근 45일 주문 카드에서 <b>그 주문</b>을 누릅니다.</li>
-      <li><b>유형</b>을 누르고 <b>새값</b>과 <b>입력자</b>를 넣은 뒤 <b>[장부에 적기]</b>를 누릅니다. 날짜를 바꾸는 요청은 새값을 2026-10-08 같은 모양으로 넣습니다.</li>
+      <li><b>요청 종류</b>를 누르고 <b>바꿀 내용</b>과 <b>적는 사람</b>을 넣은 뒤 <b>[장부에 적기]</b>를 누릅니다. 날짜를 바꾸는 요청(당기기 · 미루기)은 칸 이름이 「새 발송일」로 바뀌고, 달력에서 날짜를 고릅니다. (옛 글자 = 유형 · 새값 · 입력자)</li>
       <li>요청 캡처 한 장을 드라이브 <b>「CS증빙」의 그 달 폴더</b>에 넣고 링크를 장부 H열에 적습니다.</li>
       <li>처리한 뒤 <b>「오늘 할 일」 탭에서 [✓ 처리 완료]</b>를 누릅니다.</li>
     </ol>
@@ -1383,7 +1383,7 @@ a.row::after{content:"›";color:var(--accent);font-size:22px;line-height:1}
     <details class="al"><summary>발송 앱 — 노란 띠 「⚠ M/D 자료예요」</summary><div class="in">
       <div><b class="k">뜻</b>오늘 숫자가 아직 안 들어왔습니다.</div>
       <div><b class="k">할 일</b>↻를 누릅니다. 평일 낮인데 계속 그러면 캡처해서 클로드에. 쉬는 날에는 새 숫자가 안 들어올 수 있습니다.</div></div></details>
-    <details class="al"><summary>발송 앱 — 화면이 안 바뀐다 · 맨 아래에 「v1.3」이 없다</summary><div class="in">
+    <details class="al"><summary>발송 앱 — 화면이 안 바뀐다 · 맨 아래에 「v1.7」이 없다</summary><div class="in">
       <div><b class="k">할 일</b>앱을 완전히 껐다 켭니다.</div></div></details>
     <details class="al"><summary>CS 앱 · 발송 앱 — 「지금 못 불러왔어요」</summary><div class="in">
       <div><b class="k">할 일</b>[새로고침] 한 번. 여러 번이면 카카오워크 방에 한 줄. CS 앱이 계속 안 되는데 급한 고객 요청이면, 그 줄을 클로드 채팅에 가져와 장부에 대신 적어 달라고 하거나 판매자센터 등에 직접 접속해 처리합니다(둘 다 아직 써 본 적 없는 길).</div></div></details>
@@ -1712,17 +1712,17 @@ mark.fhit{background:var(--amber-tint);color:inherit;border-bottom:2px solid var
 <tr>
 <td data-h="화면"><strong>그로스출고 (<code>/erp/gross/</code>)</strong></td>
 <td data-h="언제 여나">로켓그로스 입고 보낼 때</td>
-<td data-h="요점">입고할 수량을 넣으면 앱이 출고할 로트를 추천(소비기한이 가장 긴 로트와 가까운 순서대로 · 단품 5종 + MIX 40개입). <strong>창고에 보관되며 팔리므로 소비기한이 임박하면 회송됨 → 최근 생산분에 가깝게 묶어 입고</strong>(일반출고 앱은 임박 LOT부터가 맞음). <strong>12/18 앱 고침 = 검수(소분 in 앱) 끝난 로트를 최근 생산분부터 차례로 추천 · 미검수 로트는 회색으로 건너뜀(「그래도 담기」로 넣을 수 있음) · 「빼기」를 누르면 그다음 최근 로트로 다시 채움 · MIX 40개입은 5종의 소비기한이 서로 가깝게 묶임.</strong> <strong>에너지바를 로켓그로스에 다시 입고함(12/16 대표)</strong> · 입고 순서 · 포장 = 3부 「로켓그로스 입고 매뉴얼」 카드</td>
+<td data-h="요점">입고할 수량을 넣으면 앱이 출고할 로트를 추천(검수 끝난 로트를 최근 생산분부터 차례로 · 단품 5종 + MIX 40개입). <strong>창고에 보관되며 팔리므로 소비기한이 임박하면 회송됨 → 최근 생산분에 가깝게 묶어 입고</strong>(일반출고 앱은 임박 LOT부터가 맞음). <strong>12/18 앱 고침 = 검수(소분 in 앱) 끝난 로트를 최근 생산분부터 차례로 추천 · 「검수 전」 로트(옛 글자 「미검수」)는 회색으로 건너뜀(「그래도 담기」로 넣을 수 있음) · 「빼기」를 누르면 그다음 최근 로트로 다시 채움 · MIX 40개입은 5종의 소비기한이 서로 가깝게 묶임.</strong> <strong>에너지바를 로켓그로스에 다시 입고함(12/16 대표)</strong> · 입고 순서 · 포장 = 3부 「로켓그로스 입고 매뉴얼」 카드</td>
 </tr>
 <tr>
 <td data-h="화면"><strong>소분검수 (<code>/erp/repack/</code>)</strong></td>
 <td data-h="언제 여나">소분 후 검수할 때</td>
-<td data-h="요점"><strong>누르는 순서 = 상품 → LOT(맨 위 「먼저 확인」부터) → 실제 센 수량(숫자판) → 검수 작업자 → 수량이 같으면 초록 「검수 통과」 · 모자라면 「부족 사유」를 적고 빨간 「로스 기록」.</strong> 「검수 통과」 = 출고 기록에는 줄이 안 생기고 검수 목록에서만 사라짐(안 누르면 그 LOT은 계속 남고 그로스 앱에 회색 「미검수」로 보임) · 「로스 기록」 = 출고 기록에 부족분 한 줄. 로스 숫자를 따로 적는 칸은 없음 — 실제 센 수량만 누르면 앱이 부족분을 셈함. <strong>센 수량이 넘어온 수량보다 많으면 「검수 통과」가 눌리지 않음 → 초과분은 맛보기로 쓰고(대표 12/25), 넘어온 수량과 같은 숫자를 누른 뒤 「검수 통과」.</strong> 작업자를 안 고르면 두 단추 다 안 눌림. (12/25 앱 화면을 보고 적음)</td>
+<td data-h="요점"><strong>누르는 순서 = 상품 → LOT(맨 위 「먼저 확인」부터) → 실제 센 수량(숫자판) → 검수 작업자 → 수량이 같으면 초록 「검수 통과」 · 모자라면 「부족 사유」를 적고 빨간 「로스 기록」.</strong> 「검수 통과」 = 출고 기록에는 줄이 안 생기고 검수 목록에서만 사라짐(안 누르면 그 LOT은 계속 남고 그로스 앱에 회색 「검수 전」(옛 글자 「미검수」)으로 보임) · 「로스 기록」 = 출고 기록에 부족분 한 줄. 로스 숫자를 따로 적는 칸은 없음 — 실제 센 수량만 누르면 앱이 부족분을 셈함. <strong>센 수량이 넘어온 수량보다 많으면 「검수 통과」가 눌리지 않음 → 초과분은 맛보기로 쓰고(대표 12/25), 넘어온 수량과 같은 숫자를 누른 뒤 「검수 통과」.</strong> 작업자를 안 고르면 두 단추 다 안 눌림. (12/25 앱 화면을 보고 적음)</td>
 </tr>
 <tr>
 <td data-h="화면"><strong>발송 (<code>/erp/ship/</code>)</strong></td>
 <td data-h="언제 여나">발송 준비할 때</td>
-<td data-h="요점">읽기 전용. <code>발송취합</code> 탭을 폰으로 — 5분마다 자동 갱신. <strong>맨 위 📝 CS 요청 카드 → 포장 전에 먼저.</strong> 익일 발송분·⚠ 수동 대기도 표시. <strong>맨 위 요약 한 줄(오늘 · 방문·퀵 · 예약 — 누르면 그 자리로) · 날짜 아래 「예약은 M/D까지 · n일치」 · 쉬는 날은 빨간 글자(12/21~ · 아래 「이 상황이면」 표).</strong> <strong>예약 발송분 오른쪽 「뽑은 송장 제외」 버튼 = 이미 송장을 뽑아 둔 수량을 빼고 보기(3부 발송 앱 카드).</strong> 화면 맨 아래 판 번호가 3부 발송 앱 카드와 다르면 앱 껐다 켜기</td>
+<td data-h="요점">읽기 전용. <code>발송취합</code> 탭을 폰으로 — 화면은 5분마다 스스로 다시 읽고, 숫자 자체는 서버가 9시 ~ 17시에 한 시간마다(매시 :05 · 평일은 16:50에 한 번 더) 새로 만든다(앱 맨 아래 글자 「숫자는 9시 ~ 17시에 한 시간마다 새로 들어와요」와 같은 말). <strong>맨 위 📝 고객 요청 카드(옛 글자 「CS 요청」) → 포장 전에 먼저.</strong> 다음 영업일 발송분(옛 「익일 발송분」)·⚠ 직접 처리해야 하는 주문(옛 「수동 처리 대기」)도 표시. <strong>맨 위 요약 한 줄(오늘 · 방문·퀵 · 예약 — 누르면 그 자리로) · 날짜 아래 「예약은 M/D까지 · n일치」 · 쉬는 날은 빨간 글자(12/21~ · 아래 「이 상황이면」 표).</strong> <strong>예약 발송분 오른쪽 「뽑은 송장 제외」 버튼 = 이미 송장을 뽑아 둔 수량을 빼고 보기(3부 발송 앱 카드).</strong> 화면 맨 아래 판 번호가 3부 발송 앱 카드와 다르면 앱 껐다 켜기</td>
 </tr>
 <tr>
 <td data-h="화면"><strong>로스(파손) 입력</strong></td>
@@ -1798,7 +1798,7 @@ mark.fhit{background:var(--amber-tint);color:inherit;border-bottom:2px solid var
 <td data-h="이렇게">[🧮 수동 출고] + 사유. 교환·재발송처럼 사람이 우체국에 직접 등록한 송장은 잡 로그에 없다 → <strong>카톡방 한 줄</strong>도</td>
 </tr>
 <tr>
-<td data-h="상황">앱에 "미매핑" 경고</td>
+<td data-h="상황">앱에 "앱이 아직 모르는 상품" 경고(옛 글자 "미매핑" · 12/27부터)</td>
 <td data-h="이렇게">마스터 <code>QUICK_매핑</code> 탭 — 에너지바 든 상품은 1줄 · 아니면 B열 빈칸 줄. [대표] 9/18 4줄 대기(감사박스 에너지바(34개)→(34개입) · 호두540g 핑크/블루 · EN감사박스 약과40구 = B 빈칸)</td>
 </tr>
 <tr>
@@ -1811,7 +1811,7 @@ mark.fhit{background:var(--amber-tint);color:inherit;border-bottom:2px solid var
 </tr>
 </tbody>
 </table>
-<p><strong>★ 발송 앱(<code>/erp/ship/</code> v1.3) — 이 상황이면 → 이렇게 (9/27 정리 · 12/21 v1.3 줄 더함)</strong></p>
+<p><strong>★ 발송 앱(<code>/erp/ship/</code> v1.7) — 이 상황이면 → 이렇게 (9/27 정리 · 12/21 v1.3 줄 더함 · 12/27 v1.6 화면 글자 · v1.7)</strong></p>
 <table class="ft">
 <thead>
 <tr>
@@ -1821,16 +1821,16 @@ mark.fhit{background:var(--amber-tint);color:inherit;border-bottom:2px solid var
 </thead>
 <tbody>
 <tr>
-<td data-h="상황">맨 위에 파란 <strong>📝 CS 요청</strong> 카드가 있다</td>
+<td data-h="상황">맨 위에 파란 <strong>📝 고객 요청</strong> 카드가 있다(옛 글자 「CS 요청」)</td>
 <td data-h="이렇게"><strong>포장 전에 먼저 읽는다</strong>(쇼핑백 · 메시지 · 날짜 변경). 처리했으면 <strong>CS 앱에서 [✓ 처리 완료]</strong>(발송 앱에선 못 지움)</td>
 </tr>
 <tr>
-<td data-h="상황">"■ 익일 발송분" 줄이 보인다</td>
+<td data-h="상황">「다음 영업일 발송분 (저녁에 미리 접수한 주문)」 줄이 보인다(옛 글자 「익일 발송분」 · 발송취합 탭에는 지금도 「■ 익일 발송분」)</td>
 <td data-h="이렇게">저녁 런·연휴 전 선접수 건 = <strong>이미 송장이 나온 것</strong>. 오늘 집하에 실어도 되고 내일 보내도 된다(통지는 발송일 아침 런)</td>
 </tr>
 <tr>
-<td data-h="상황">"⚠ 수동 처리 대기 n건"이 보인다</td>
-<td data-h="이렇게"><strong>0이 정상.</strong> 있으면 그날 온 🚨 알림(발송처리 안 됨 · 받는 사람 여러 명 · 취소 요청)과 짝 → 2-1·2-2대로 사람이 처리. 처리되면 다음 런에 사라진다(카카오워크 알림에선 "🟡 직접 처리해야 하는 주문 n건" 줄 · 앱 화면의 섹션 이름은 그대로)</td>
+<td data-h="상황">「⚠ 직접 처리해야 하는 주문 n건」이 보인다(옛 글자 「수동 처리 대기」)</td>
+<td data-h="이렇게"><strong>0이 정상.</strong> 있으면 그날 온 🚨 알림(발송처리 안 됨 · 받는 사람 여러 명 · 취소 요청)과 짝 → 2-1·2-2대로 사람이 처리. 처리되면 다음 런에 사라진다(카카오워크 알림의 "🟡 직접 처리해야 하는 주문 n건" 줄과 같은 것 · 화면에 「0건이 정상이니, 보이면 대표나 실장에게 알려 주세요」 한 줄이 같이 나옴 · 발송취합 탭에는 지금도 「수동 처리 대기」)</td>
 </tr>
 <tr>
 <td data-h="상황">예약 발송분 날짜 줄 끝에 <code>📝CS n</code></td>
@@ -1853,8 +1853,8 @@ mark.fhit{background:var(--amber-tint);color:inherit;border-bottom:2px solid var
 <td data-h="이렇게">표시일 뿐 할 일 없음. 쉬는 날 = 토 · 일 + 준비표 휴일 목록의 날(2-3b)</td>
 </tr>
 <tr>
-<td data-h="상황">화면이 안 바뀐다 · 맨 아래에 "v1.3"이 없다</td>
-<td data-h="이렇게">앱 완전 종료 후 재실행(5분마다 자동 갱신). 잡 런 전(매시 :05 전)이면 정상</td>
+<td data-h="상황">화면이 안 바뀐다 · 맨 아래에 "v1.7"이 없다</td>
+<td data-h="이렇게">앱 완전 종료 후 재실행(화면은 5분마다 스스로 다시 읽음 · 숫자는 한 시간마다 새로 들어옴). 잡 런 전(매시 :05 전)이면 정상</td>
 </tr>
 <tr>
 <td data-h="상황">"지금 못 불러왔어요" · 느리다</td>
@@ -1870,7 +1870,7 @@ mark.fhit{background:var(--amber-tint);color:inherit;border-bottom:2px solid var
 </tr>
 </tbody>
 </table>
-<p>⚠️ 화면은 스냅샷 — 작업 전 새로고침. <strong>유통기한 = 제조일 + 180일.</strong> <strong>예약 발송분 날짜 = CS 당기기/미루기가 반영된 날짜.</strong> 주말·휴일엔 취소된 예약 주문이 월요일 09:05까지 그대로 보이는 게 정상.
+<p>⚠️ 화면은 스냅샷 — 작업 전 새로고침. <strong>유통기한 = 제조일 + 180일</strong>(시트 칸 이름이 「유통기한」 · 포장 · 쿠팡 윙 · 그로스 앱에서 「소비기한」이라 부르는 것과 같은 날짜). <strong>예약 발송분 날짜 = CS 당기기/미루기가 반영된 날짜.</strong> 주말·휴일엔 취소된 예약 주문이 월요일 09:05까지 그대로 보이는 게 정상.
 ⚠️ <strong>지금 운영 = v4.7(12/11 15:36 · 기존 배포의 새 버전 · 주소 불변) — 다품목 주문의 마지막 상품 수량을 "수량 칸 − 앞 상품 합"으로 센다(전에는 1개로 봄 · 12/8 앞 줄 등은 종전처럼 1). 전문 = 운영 편집기 + 대표 PC <code>출고스크립트_v4_7.txt</code> · 되돌리기 = <code>출고스크립트_백업_v46_1211.txt</code> · 서고 사본 = 「출고스크립트_v4_7_운영편집기_1216.txt」(12/16 넣음). 앱 = v3.10(수량은 시트 프로그램이 준 숫자 그대로).</strong> (이력) <strong>옛 정본 = v4.5 전체본(서고 <code>claude_출고기록_연결스크립트_v4_5.gs</code> · md5 <code>b5fd4bdf…</code> · 1,328줄 · 10/13 새 버전 배포 · 주소 불변).</strong> 편집기에서 고칠 땐 <strong>줄 전체 교체</strong>(뒷부분만 바꾸면 구문 오류 · 9/20 실제 발생). 앱 v3.9 = GitHub <code>out/index.html</code>(md5 <code>07d25444…</code>). 정본 = <code>claude/claude_출고앱_v39_배포가이드_v1.md</code>.</p>
 <p><strong>★ 생산기록 탭 입력 규칙 (10/7 사고 · 에너지바 재고 관리 시트 <code>생산기록</code> 탭)</strong></p>
 <ul>
@@ -1898,9 +1898,9 @@ mark.fhit{background:var(--amber-tint);color:inherit;border-bottom:2px solid var
 <details class="fsec"><summary>2-3c. CS 앱 + CS장부 — 고객 요청(날짜 변경 등)을 한 줄로</summary><div class="fbody"><p><strong>보는 사람:</strong> 고객 요청(CS 앱) = 현장 근무자 · 대표 · 실장.</p>
 <ul>
 <li><strong>어디:</strong> 폰 <strong>CS 앱 <code>/erp/cs/</code></strong>. 원본 = 마스터 <code>CS장부</code> 탭(앱이 대신 써 줌). 앱 오른쪽 위 <strong>[? 사용법]</strong>.</li>
-<li><strong>접수(10초):</strong> 채널 톡 → <strong>고객 성함</strong> 입력 → 최근 45일 주문 카드 톡 → 유형 톡 → 새값 → 입력자 → [장부에 적기]. 주문번호는 <strong>당기기·미루기만 필수</strong>.</li>
+<li><strong>요청 적기(10초 · 화면의 「＋ 요청 적기」 · 옛 이름 「＋ 접수」):</strong> 채널 누르기 → <strong>고객 성함</strong> 입력 → 최근 45일 주문 카드 누르기 → 요청 종류(옛 「유형」) 누르기 → 바꿀 내용(옛 「새값」) → 적는 사람(옛 「입력자」) → [장부에 적기]. 주문번호는 <strong>당기기·미루기만 필수</strong>. (CS 앱 v1.1.3 · 12/27부터 화면 글자가 쉬운 말로 바뀜 — 「잡」 → 「송장 프로그램」 · 「잡 반영 대기(다음 정시 런)」 → 「아직 반영 전 (매시 5분쯤 반영)」 · 「예정」 → 「🔒 발송일을 바꿔 둔 주문」 · 누르는 순서와 동작은 그대로)</li>
 <li><strong>오늘 할 일 탭:</strong> 처리 후 [✓ 처리 완료]. <strong>날짜 변경 건은 🔒 잠금</strong> — 새 날짜가 지나야 완료가 열림. 요청 철회는 [취소]. <strong>[대표] 조민영·김윤경 건 = 처리 완료 미클릭(9/16~) → 클릭.</strong></li>
-<li><strong>날짜 변경(당기기·미루기)만 자동:</strong> 새값 <code>YYYY-MM-DD</code> → 다음 런부터 잡이 그 날짜 기준으로 발송하고 상태 <code>반영</code>. 주말에 적으면 월요일 09:05 런까지 <code>대기</code>로 남는 게 정상. <strong>이미 송장을 뽑아 둔 예약 건의 날짜를 바꾸면 🟡 "예약 건 발송일 바뀜 — 송장 날짜 고치기" 알림이 온다(v1.40) → 송장에 날짜를 고쳐 적고, 예약 발송판도 새 날짜 칸으로 옮긴다(물류에 전달).</strong> 정답은 언제나 발송취합의 새 날짜 줄(알림 실물은 아직 못 봄 · 첫 사례 관찰 중).</li>
+<li><strong>날짜 변경(당기기·미루기)만 자동:</strong> 바꿀 내용(새 발송일 · 장부 칸 이름은 「새값」) <code>YYYY-MM-DD</code> → 다음 런부터 잡이 그 날짜 기준으로 발송하고 상태 <code>반영</code>. 주말에 적으면 월요일 09:05 런까지 <code>대기</code>로 남는 게 정상. <strong>이미 송장을 뽑아 둔 예약 건의 날짜를 바꾸면 🟡 "예약 건 발송일 바뀜 — 송장 날짜 고치기" 알림이 온다(v1.40) → 송장에 날짜를 고쳐 적고, 예약 발송판도 새 날짜 칸으로 옮긴다(물류에 전달).</strong> 정답은 언제나 발송취합의 새 날짜 줄(알림 실물은 아직 못 봄 · 첫 사례 관찰 중).</li>
 <li><strong>요청이 포장자에게 닿는 길 3개:</strong> ① 아침 알림(<code>🚨 오늘 처리할 고객 요청 n건</code> 줄) ② 발송취합 탭 맨 아래 📝 ③ 발송 앱 맨 위 파란 📝 카드. 처리했으면 <strong>CS 앱에서 완료</strong>.</li>
 <li><strong>미루기 = 새 날짜 그대로 발송(가송장 금지).</strong> 빨간 표시 + 2점 1회 = <strong>정상</strong> → 매월 1~10일 이의신청(2-6b).</li>
 <li><strong>증빙:</strong> 요청 캡처 1장 → 드라이브 <code>CS증빙/YYYY-MM/</code> → 링크를 H열. 전화 요청은 <strong>확인 문자 1통 + 캡처.</strong></li>
@@ -1959,22 +1959,26 @@ mark.fhit{background:var(--amber-tint);color:inherit;border-bottom:2px solid var
 <li><strong>지금 운영 = v4.7(12/11 15:36 · 기존 배포의 새 버전 · 주소 불변) — 다품목 주문의 마지막 상품 수량을 "수량 칸 − 앞 상품 합"으로 센다(전에는 1개로 봄 · 12/8 앞 줄 등은 종전처럼 1). 전문 = 운영 편집기 + 대표 PC <code>출고스크립트_v4_7.txt</code> · 되돌리기 = <code>출고스크립트_백업_v46_1211.txt</code> · 서고 사본 = 「출고스크립트_v4_7_운영편집기_1216.txt」(12/16 넣음). 앱 = v3.10(수량은 시트 프로그램이 준 숫자 그대로).</strong> (이력) 백엔드 = <code>출고기록_연결스크립트</code> <strong>v4.5</strong>(10/13 15:13 새 버전 배포 · 주소 불변 · 정본 = 서고 <code>claude_출고기록_연결스크립트_v4_5.gs</code> md5 <code>b5fd4bdf48dddcb4b6374dbf8f036dc0</code> · 1,328줄 · <code>?part=stock</code> 응답에 <code>"ver":"v4.5"</code>). v4.5 = 재고/주문 나눠 읽기(<code>part=stock</code>/<code>orders</code>) · <code>lastRow</code>·<code>serverTime</code> · 기록 잠금 20초 + 번호표(rid) 중복 차단 6시간. 라이브는 보관본 v4.4.1 + <code>LOG_SCAN_ROWS 8000</code> + 로그 전용 파일 읽기(9/30 logsplit)까지 품은 실물 위에서 만든 것(㊿-241). 롤백 = 편집기 배포 관리에서 옛 버전. <code>출고소화</code> 탭 = 주문 도장(<strong>G 품목 · H 수량 = 칸 단위</strong> · G 빈칸 = 종전 전체 도장). 주문 목록 원천 = 로그 파일 <code>(운영)송장자동화_로그</code>의 <strong><code>성공</code> + <code>접수완료_익일통지</code></strong> 행(30일 창 · <strong><code>LOG_SCAN_ROWS</code> 8,000줄 ≈ 10일 치</strong> — 잘림경고 true면 즉시 상수 조정).</li>
 <li>out <strong>v3.9</strong>(GitHub <code>out/index.html</code> 10/13 15:18 · md5 <code>07d254440c118139c9316af9e503b9de</code> · 1,761줄 · 서고 <code>claude_out_v3_9.html</code>) = v3.8(수량 줄이기 · 체크 · <code>×6 (10 중)</code>) + <strong>번호표·전송 중 보류·늦은 답 버림(lastRow 판정) · 재고/주문 동시 요청 · 기록 직후 재고만 · 실패 띠+소리·진동+30초 재전송+다시 보내기 · 기준 시각(3분 주황) · 돌아오면 1분 넘었을 때 자동 새로 받기 · LOT 화면 새로고침</strong>. 견본 데이터 제거 · ⏱ 알림은 <code>?diag=1</code> 때만. 시험 = 스크립트 모의 52/52 · 앱 각본 45/45 · 실제 창구 시간 재고만 2.3~3.1초 · 주문만 5.3~5.7초. 롤백 = GitHub out/index.html을 v3.8로(옛 앱 + 새 스크립트도 동작). 정본 <code>claude/claude_출고앱_v39_배포가이드_v1.md</code> · 설계메모 <code>claude/claude_출고앱_개선_설계메모_v1.md</code>. <strong>현장 확인 = 대표 한마디 대기(10/22 기준 아직).</strong></li>
 <li>편집기 함수: <code>testRecentOrders</code>(점검 · 아직 안 나간 주문 수 · 잘림경고) · <code>seedSoakAll</code>(안 나간 주문 전부 도장 — <strong>수동 우회 뒤 다음 09:05 전에만</strong>).</li>
-<li><strong>유통기한 = 제조일 + 180일.</strong> 라벨 봉투는 수작업 교체.</li>
+<li><strong>유통기한 = 제조일 + 180일</strong>(시트 칸 이름이 「유통기한」 · 포장 · 쿠팡 윙 · 그로스 앱에서 「소비기한」이라 부르는 것과 같은 날짜). 라벨 봉투는 수작업 교체.</li>
 <li><strong><code>생산기록</code> 탭(10/7):</strong> 수식 칸 경고 띠 4곳(<code>B2:B1000</code> · <code>E2:E1000</code> · <code>G2:H1000</code> · <code>J2:J1000</code>) · 직접 적는 칸 = 생산일·상품코드·판수·로스수량·생산자 · 회색 AI 제안 받아들이기 ✗(2-3 생산기록 규칙).</li>
 <li>하지 말 것: 수식 열 직접 입력 ✗ · <strong>생산기록 회색 제안(AI 채우기) Tab·체크 ✗ · 경고 창이면 [취소]</strong> · 테스트 흔적은 <strong>행 삭제</strong> · memo <code>[...]</code> 지우기 ✗ · 되돌릴 때 <code>출고소화</code> 안 지우기 ✗ · QUICK 마치기 전 이탈 ✗ · <strong>09:05 지난 뒤 seedSoakAll ✗</strong>(새 주문까지 찍힘) · 편집기 "새 배포" ✗(배포 관리 → 새 버전).</li>
 </ul></div></details>
 <details class="fsec"><summary>CS 앱 /erp/cs/ + CS 웹앱(독립 Apps Script) — v1.3 측정판</summary><div class="fbody"><ul>
-<li><strong>구성:</strong> <code>cs/index.html</code> v1.1.1 ↔ <strong><code>CS웹앱</code> v1.3 측정판</strong>(9/18 · v1.2 + <code>_t</code> 시간 측정 · 편집기용 <code>test_timing</code>·<code>test_control</code>·<code>test_control_rev</code> 존치 · 동작 동일) ↔ 마스터 <code>CS장부</code> + 로그 파일 <code>(운영)송장자동화_로그</code>(읽기만 · 후보 조회 = 최근 45일 + 맨 끝 4,000줄(9/30 명절 때 ≈ 9일 치 · 12/25 ≈ 89일 치) · 9/30 코드 1줄 교체).</li>
+<li><strong>구성:</strong> <code>cs/index.html</code> v1.1.3(12/27 · v1.1.2 = 밝은 / 어두운 화면 버튼 · v1.1.3 = 화면 글자를 쉬운 말로 · 동작 동일) ↔ <strong><code>CS웹앱</code> v1.3 측정판</strong>(9/18 · v1.2 + <code>_t</code> 시간 측정 · 편집기용 <code>test_timing</code>·<code>test_control</code>·<code>test_control_rev</code> 존치 · 동작 동일) ↔ 마스터 <code>CS장부</code> + 로그 파일 <code>(운영)송장자동화_로그</code>(읽기만 · 후보 조회 = 최근 45일 + 맨 끝 4,000줄(9/30 명절 때 ≈ 9일 치 · 12/25 ≈ 89일 치) · 9/30 코드 1줄 교체).</li>
 <li><strong>우체통이 하는 일 3가지뿐:</strong> 읽기 / 한 줄 추가 / 완료·취소. <strong>날짜 변경 건은 새 날짜 전 완료 거부.</strong></li>
 <li><strong>느림 = 파일 무게</strong>(2-3c) · 되돌리기 = <code>claude/CS_웹앱_v1.gs</code>(v1.2). 대조용 빈 시트 <code>1_reJqz…</code>(대표 · 삭제 무관). 상황 카드 = 2-3c.</li>
 <li><strong>코드 바꿀 때:</strong> <code>CS웹앱</code> → 코드 교체 → <strong>[배포 관리] → 새 버전</strong>(주소 유지). 폰 화면은 GitHub <code>cs/index.html</code> 교체.</li>
 <li><strong>하지 말 것:</strong> CS장부 열 변경 ✗ · 날짜 변경 건을 시트에서 손으로 <code>완료</code> ✗ · "새 배포" ✗.</li>
 </ul></div></details>
-<details class="fsec"><summary>발송 앱 /erp/ship/ v1.3 + 발송취합 웹앱 「발송취합웹앱」 v1.3</summary><div class="fbody"><ul>
+<details class="fsec"><summary>발송 앱 /erp/ship/ v1.7 + 발송취합 웹앱 「발송취합웹앱」 v1.3</summary><div class="fbody"><ul>
 <li><strong>구성:</strong> GitHub <code>erp/ship/index.html</code>(위 14줄 = 아이콘·매니페스트 — 교체 때 남겨야 함) ↔ 발송취합 웹앱 v1.3 ↔ <strong>로그 파일 <code>발송취합</code> 탭(12/3 16:34 고침)</strong>.</li>
 <li><strong>v1.1:</strong> 📝 CS 요청 카드 · 익일 발송분 · ⚠ 수동 처리 대기 · 방문/퀵 준비분(요청일 = v1.41부터 채워짐). 예약 날짜 줄의 <code>n건 · 📝CS n</code>은 서버가 만든 글자 그대로. 상황 카드 = 2-3.</li>
 <li><strong>v1.2(화면 12/8 15:22 · 웹앱 12/8 14:36):</strong> 「예약 발송분」 오른쪽 <strong>「뽑은 송장 제외」 버튼</strong> — 송장을 미리 뽑아 둔 예약 건이 있을 때만 보인다(서버 v1.44가 「■ 미리 뽑은 송장」을 적기 시작한 12/9부터). 버튼 아래 글자 = <code>전체 숫자예요. 이 중 n개(n건)는 송장을 미리 뽑아 뒀어요.</code> 누르면 날짜별로 뽑아 둔 수량을 뺀 숫자를 보여 준다. <strong>「숫자 확인 필요」 = 그 날짜에서 뺄 수량이 전체보다 많아 빼지 않고 그대로 둔 것</strong>(발송취합 탭의 두 묶음을 견줘 볼 것 · 캡처 들고 클로드). (v1.2 때 화면 맨 아래 = <code>매시 자동 갱신 · 보기 전용 · v1.2</code>.)</li>
 <li><strong>v1.3(화면 12/21 16:2x · 웹앱 12/21 16:3x · 요약본 376):</strong> 맨 위 <strong>요약 한 줄</strong> <code>오늘 n · 방문·퀵 n · 예약 n</code>(위에 붙어 다님 · 누르면 그 자리로) · 날짜 아래 <code>예약은 M/D(요일)까지 · n일치</code> · 예약 칸 머리 <code>예약 전체 n개 · n일치</code>(「뽑은 송장 제외」를 눌러도 그대로) · 내일 날짜 예약 줄에 노란 <code>내일</code> · 방문 · 퀵이 없으면 <code>방문 · 퀵 준비분 없음</code> 한 줄 · <strong>옛 날짜 자료면 노란 띠</strong> <code>⚠ M/D(요일) 자료예요. 오늘 것이 아직 안 들어왔어요. ↻를 눌러 보세요</code> + <code>n일 전 자료</code> · <strong>쉬는 날(토 · 일 = 달력 · 공휴일 = 웹앱이 보내 주는 준비표 휴일 목록) = 빨간 글자</strong> — 빨간 띠 <code>🚩 쉬는 날 방문 n건 — M/D(요일) · 나올 사람을 정해야 해요</code> · 예약 날짜 줄 <code>쉬는 날</code> · 날짜 아래 <code>내일 M/D(요일)은 쉬는 날</code> · 작은 <code>?</code> = 화면 설명 세 줄 · 화면 맨 아래 = <code>보기 전용 · 숫자는 9시 ~ 17시에 한 시간마다 새로 들어와요 · v1.3</code>. 휴일 목록이 안 오면 토 · 일만 표시(오류 없음). <strong>실물로 못 본 것 = 공휴일 표시 전부(가짜 자료로만 시험 · 첫 실물 = 12/24의 「내일 12/25(금)은 쉬는 날」).</strong></li>
+<li><strong>v1.4(화면 12/27 03:05):</strong> 오른쪽 위 <strong>「밝게 / 어둡게」 버튼</strong>(누르면 화면 색이 바뀜 · 고른 화면은 폰이 기억 · 폰앱 다섯이 같이 따름 · 안 고르면 예전처럼 어두운 화면). 「뽑은 송장 제외」를 누르면 제목과 맨 위 칸의 예약 숫자도 뺀 숫자로 바뀐다.</li>
+<li><strong>v1.5(화면 12/27 11:46):</strong> 상품 줄 순서 = <strong>많이 나가는 상품군 → 같은 상품(구성) → 색</strong>(보자기약과 → 감사박스 약과 → 에너지바 → 보자기약과+호두 → 일상약과 → 감사박스 세트 → 호두강정 → 추가 상품 · 색은 준비표와 같은 순서). 순서만 바뀜 — 숫자 · 합계는 그대로. 규칙에 안 맞는 새 상품은 맨 아래에 나온다.</li>
+<li><strong>v1.6(화면 12/27 12:2x · 화면 글자를 쉬운 말로):</strong> 「갱신 HH:MM」 → <strong>「HH:MM 기준」</strong> · 「📝 CS 요청 n건 — 발송 전 확인」 → <strong>「📝 고객 요청 n건 — 포장하기 전에 먼저 읽어 주세요」</strong> · 「익일 발송분 (저녁 접수 · 내일 아침 통지)」 → <strong>「다음 영업일 발송분 (저녁에 미리 접수한 주문)」</strong> · 「⚠ 수동 처리 대기 n건」 → <strong>「⚠ 직접 처리해야 하는 주문 n건」</strong> + 아래 한 줄 <code>송장이 저절로 나오지 않은 주문이에요. 0건이 정상이니, 보이면 대표나 실장에게 알려 주세요.</code> · 상품 이름이 없는 줄 = <code>상품 이름을 불러오지 못했어요. 주문 내역에서 확인하거나, 대표님께 알려 주세요.</code> · 숫자 · 순서 · 계산은 그대로. 예약 날짜 줄의 <code>📝CS n</code>은 서버가 만든 글자라 그대로.</li>
+<li><strong>v1.7(화면 12/27 낮 · 남은 일 [173]):</strong> 「뽑은 송장 제외」를 누른 제목의 「N일치」 = <strong>남은 숫자가 있는 날짜만 셈</strong>(다 뽑아 둬서 남은 숫자가 0인 날짜는 뺌). 안 누른 화면 · 다른 숫자 · 순서 · 글자는 그대로. 화면 맨 아래 끝 글자 = <code>v1.7</code>.</li>
 <li><strong>코드 바꿀 때:</strong> 배포 관리 → 새 버전. GitHub 파일 교체 시 <strong>올릴 파일의 첫 줄이 <code>&lt;!DOCTYPE html&gt;</code>이면 통째로 올리고, 첫 줄이 <code>&lt;!--</code>이면 깃허브 파일의 맨 위 13줄(아이콘 · 홈 화면 설정)은 두고 <code>&lt;!--</code> 줄(12/25 확인 = 14줄째)부터 끝까지만 바꾼다</strong>. <strong>되돌리기(v1.3 → v1.2): 웹앱 = 배포 관리 → 연필 → 버전 4(2026. 12. 8. 오후 2:36) → 배포 / 화면 = 옛 파일(대표가 받은 <code>index_v1.2_되돌리기용.html</code> · md5 <code>4afe5610…</code>)을 <code>ship/index.html</code>로 다시 올림(이름은 소문자 <code>index.html</code>).</strong></li>
 <li><strong>하지 말 것:</strong> 위 14줄 지우기 ✗ · "새 배포" ✗.</li>
 </ul></div></details>
@@ -2014,7 +2018,7 @@ mark.fhit{background:var(--amber-tint);color:inherit;border-bottom:2px solid var
 5. 초록 상자의 날짜를 적어 둡니다. 쿠팡 윙에서 입고를 잡을 때 넣는 소비기한입니다.
 6. 맨 아래에서 본인 이름을 고르고 「출고 입력 완료」를 누릅니다.
 - <strong>왜 최근 생산분부터인가:</strong> 로켓그로스는 창고에 두고 팔기 때문에 소비기한이 임박하면 회송됩니다. (일반출고 앱은 반대로 임박한 것부터가 맞습니다.)
-- <strong>회색 「미검수」 로트:</strong> 소분 검수를 아직 안 한 로트라 앱이 건너뜁니다. 급하면 그대로 출고하고 검수는 나중에 합니다. 넣고 싶으면 「그래도 담기」를 누르고 실물 수량을 세어 확인합니다.
+- <strong>회색 「검수 전」 로트(옛 글자 「미검수」 · 12/27부터):</strong> 소분 검수를 아직 안 한 로트라 앱이 건너뜁니다. 급하면 그대로 출고하고 검수는 나중에 합니다. 넣고 싶으면 「그래도 담기」를 누르고 실물 수량을 세어 확인합니다.
 - <strong>「빼기」:</strong> 그 로트를 빼고 다음 로트로 다시 채웁니다. 되돌리려면 「다시 넣기」.
 - <strong>주의:</strong> 「빼기」나 「그래도 담기」를 누르면 손으로 고친 숫자가 지워집니다. 단추를 먼저 누르고 숫자는 나중에 고칩니다.
 - <strong>MIX 40개입:</strong> 5종의 소비기한이 서로 가깝게 묶여 나옵니다. 쿠팡 윙에는 초록 상자의 날짜를 넣습니다.</p>
